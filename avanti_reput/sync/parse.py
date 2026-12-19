@@ -65,12 +65,19 @@ def material_category(item_group: str | None) -> str:
 # Sub category, within Trim and Packing
 # ---------------------------------------------------------------------------
 #: Ordered: the first pattern that matches wins, so Thread-Emb beats Thread.
+#:
+#: Tag/Label is tested before Carton, which is the one place this departs from
+#: plan.md section 4.3. Avanti has items named "Carton Sticker-4X4" - a label
+#: that happens to be stuck on a carton - and the plan's order classed those as
+#: Carton, which would have counted stickers as corrugated packaging
+#: (DP-103 instead of DP-105). "Carton Master" and "Carton Separator" contain
+#: none of the Tag/Label words, so they are unaffected.
 SUB_CATEGORY_RULES = (
 	(re.compile(r"^\s*thread\s*-\s*emb", re.I), "Embroidery Thread"),
 	(re.compile(r"^\s*thread\b", re.I), "Sewing Thread"),
+	(re.compile(r"\b(tag|label|sticker|card)\b", re.I), "Tag/Label"),
 	(re.compile(r"carton", re.I), "Carton"),
 	(re.compile(r"poly\s*bag", re.I), "Polybag"),
-	(re.compile(r"\b(tag|label|sticker|card)\b", re.I), "Tag/Label"),
 	(re.compile(r"\btape\b", re.I), "Tape"),
 	(re.compile(r"\bpallet\b", re.I), "Pallet"),
 )
@@ -123,6 +130,19 @@ _NOT_A_MATERIAL = re.compile(r"^[\d\W]+$")
 #: A hyphen separates the name's parts unless it sits between two digits -
 #: `180-200 Gsm` and `10X700` are one token, `Polyester-Velboa` is two.
 _SEPARATOR = re.compile(r"(?<!\d)-|-(?!\d)")
+
+
+#: DP-067 and DP-080 are both about fabric and filling. Running the parser over
+#: a consumable or a carton yields a brand or a stray word - "Pidilite", "Be",
+#: "Carton" - which RePut would read as a fibre composition.
+COMPOSITION_CATEGORIES = frozenset({FABRIC, FIBER, YARN, FOAM})
+
+
+def composition(item_name: str | None, category: str | None) -> str | None:
+	"""The composition for one material row, or None where it has no meaning."""
+	if category not in COMPOSITION_CATEGORIES:
+		return None
+	return parse_composition(item_name)
 
 
 def parse_composition(item_name: str | None) -> str | None:

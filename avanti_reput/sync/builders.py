@@ -172,7 +172,7 @@ def _materials(bom_no):
 				"sub_category": parse.sub_category(row.get("item_name"), category),
 				"qty_per_piece": flt(row.get("qty_consumed_per_unit"), 9),  # DP-076/077/089
 				"uom": row.get("uom"),
-				"composition_text": parse.parse_composition(row.get("item_name")),  # DP-067/080
+				"composition_text": parse.composition(row.get("item_name"), category),  # DP-067/080
 				"gsm_min": gsm_min,  # DP-078
 				"gsm_max": gsm_max,
 				"description": row.get("description"),  # DP-047/112
@@ -296,6 +296,11 @@ def _absolute(path):
 
 def _float_or_none(value):
 	return flt(value) if value not in (None, "") else None
+
+
+def _positive_or_none(value):
+	"""0 from a Float column means the value was never parsed."""
+	return flt(value) if flt(value) else None
 
 
 def _sum(rows, field):
@@ -729,8 +734,11 @@ def style_record_to_payload(doc, stale: bool = False) -> dict:
 				"qty_per_piece": _float_or_none(r.qty_per_piece),
 				"uom": r.uom,
 				"composition_text": r.composition_text,
-				"gsm_min": _float_or_none(r.gsm_min),
-				"gsm_max": _float_or_none(r.gsm_max),
+				# A Float column stores a missing GSM as 0. Nothing weighs
+				# 0 g/m2, so 0 means "not in the item name" and must be sent
+				# as null, never as a number (plan.md section 6.2).
+				"gsm_min": _positive_or_none(r.gsm_min),
+				"gsm_max": _positive_or_none(r.gsm_max),
 				"description": r.description,
 			}
 			for r in doc.materials

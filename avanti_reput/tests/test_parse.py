@@ -53,6 +53,23 @@ class TestSubCategory(unittest.TestCase):
 	def test_only_for_trim_and_packing(self):
 		self.assertIsNone(parse.sub_category("Carton Master 5 Ply", parse.FABRIC))
 
+	def test_carton_sticker_is_a_label_not_a_carton(self):
+		# Seen on Avanti staging: a sticker that goes on a carton. Counting it
+		# as Carton would report stickers as corrugated packaging.
+		self.assertEqual(
+			parse.sub_category('Carton Sticker-4"X4"', parse.TRIM), "Tag/Label"
+		)
+		self.assertEqual(
+			parse.sub_category('Carton Sticker-5"X1.5"-Pink', parse.TRIM), "Tag/Label"
+		)
+
+	def test_real_cartons_are_still_cartons(self):
+		for name in (
+			"Carton Master 5 Ply 40X23X30 Cm 20589176",
+			"Carton Separator 3 Ply 35X21 Cm",
+		):
+			self.assertEqual(parse.sub_category(name, parse.PACKING), "Carton")
+
 	def test_no_match(self):
 		self.assertIsNone(parse.sub_category("Squeaker 35 Mm", parse.TRIM))
 		self.assertIsNone(parse.sub_category(None, parse.TRIM))
@@ -99,6 +116,33 @@ class TestComposition(unittest.TestCase):
 	def test_blank(self):
 		self.assertIsNone(parse.parse_composition(None))
 		self.assertIsNone(parse.parse_composition(""))
+
+
+class TestCompositionIsOnlyForFabricLikeMaterials(unittest.TestCase):
+	"""DP-067 / DP-080 are about fabric and filling, nothing else."""
+
+	def test_fabric_and_fiber_get_a_composition(self):
+		name = 'Polyester-Velboa-Quilted Red Dot Print-60"-200 Gsm'
+		for category in (parse.FABRIC, parse.FIBER, parse.YARN, parse.FOAM):
+			self.assertEqual(parse.composition(name, category), "Polyester")
+
+	def test_everything_else_gets_none(self):
+		# Real staging names. Without the gate these became "Pidilite",
+		# "Be", "Black" and "Carton" - brands and stray words that RePut
+		# would read as a fibre composition.
+		cases = (
+			("Pidilite Pigment Yellow Fine Paste P 783", parse.CONSUMABLE),
+			("Be-101-45Mb/101-45% Paste", parse.CONSUMABLE),
+			("Black Masterbatch", parse.CONSUMABLE),
+			("Carton Master 5 Ply 40X23X30 Cm", parse.PACKING),
+			('Carton Sticker-4"X4"', parse.TRIM),
+			("Circle-7.25 Inch-Thick : 0.30 MM-SD 201", parse.OTHER),
+		)
+		for name, category in cases:
+			self.assertIsNone(parse.composition(name, category), name)
+
+	def test_unknown_category_gets_none(self):
+		self.assertIsNone(parse.composition("Polyester-Velboa", None))
 
 
 if __name__ == "__main__":
