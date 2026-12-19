@@ -2,3 +2,4 @@
 
 [post_model_sync]
 avanti_reput.patches.v1_0.fix_roles_and_sync_time
+avanti_reput.patches.v1_1.set_chunking_defaults
