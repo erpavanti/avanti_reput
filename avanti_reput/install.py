@@ -44,15 +44,7 @@ def create_roles():
 
 def create_indexes():
 	for doctype, columns, index_name in INDEXES:
-		table = f"tab{doctype}"
 		if not frappe.db.table_exists(doctype):
 			continue
-		existing = frappe.db.sql(
-			"""SELECT 1 FROM information_schema.statistics
-			WHERE table_schema = DATABASE() AND table_name = %s AND index_name = %s
-			LIMIT 1""",
-			(table, index_name),
-		)
-		if existing:
-			continue
+		# add_index is a no-op when the index is already there.
 		frappe.db.add_index(doctype, columns, index_name=index_name)

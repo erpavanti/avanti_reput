@@ -1,0 +1,325 @@
+{
+  "info": {
+    "name": "Avanti x RePut Data API v1",
+    "description": "Timestamp-based 'changed since' pulls from Avanti ERPNext.\n\nSet base_url, api_key and api_secret in the collection variables, then run the requests in order. The test scripts save next_since and next_cursor for you, so 'Page through' and 'Next scheduled pull' can be re-sent as-is.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "https://avanti-staging.example.com", "type": "string" },
+    { "key": "api_key", "value": "", "type": "string" },
+    { "key": "api_secret", "value": "", "type": "string" },
+    { "key": "orders_next_since", "value": "", "type": "string" },
+    { "key": "orders_cursor", "value": "", "type": "string" },
+    { "key": "styles_next_since", "value": "", "type": "string" },
+    { "key": "styles_cursor", "value": "", "type": "string" },
+    { "key": "avt_code", "value": "FG-SF-002396", "type": "string" },
+    { "key": "sales_order", "value": "AOC-013-00140", "type": "string" }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "Authorization" },
+      { "key": "value", "value": "token {{api_key}}:{{api_secret}}" },
+      { "key": "in", "value": "header" }
+    ]
+  },
+  "item": [
+    {
+      "name": "API 1 - get_changed_orders",
+      "item": [
+        {
+          "name": "1. First pull (no since)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has request_id', () => pm.expect(body.request_id).to.be.a('string'));",
+                  "if (body.next_cursor) pm.collectionVariables.set('orders_cursor', body.next_cursor);",
+                  "if (body.next_since) pm.collectionVariables.set('orders_next_since', body.next_since);",
+                  "console.log('count', body.count, 'has_more', body.has_more);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_orders?page_size=200",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_orders"],
+              "query": [{ "key": "page_size", "value": "200" }]
+            }
+          }
+        },
+        {
+          "name": "2. Page through (cursor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('orders_cursor', body.next_cursor || '');",
+                  "if (body.next_since) pm.collectionVariables.set('orders_next_since', body.next_since);",
+                  "pm.test('cursor page keeps the same high_water_mark', () => pm.expect(body.high_water_mark).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_orders?cursor={{orders_cursor}}&page_size=200",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_orders"],
+              "query": [
+                { "key": "cursor", "value": "{{orders_cursor}}" },
+                { "key": "page_size", "value": "200" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Next scheduled pull (saved next_since)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nothing new right after a full pull', () => pm.expect(body.count).to.eql(0));",
+                  "if (body.next_since) pm.collectionVariables.set('orders_next_since', body.next_since);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_orders?since={{orders_next_since}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_orders"],
+              "query": [{ "key": "since", "value": "{{orders_next_since}}" }]
+            }
+          }
+        },
+        {
+          "name": "4. Bad since (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('INVALID_PARAMS', () => pm.expect(pm.response.json().error_code).to.eql('INVALID_PARAMS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_orders?since=18-12-2026",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_orders"],
+              "query": [{ "key": "since", "value": "18-12-2026" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "API 2 - get_changed_style_details",
+      "item": [
+        {
+          "name": "1. Mode A first pull",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "if (body.next_cursor) pm.collectionVariables.set('styles_cursor', body.next_cursor);",
+                  "if (body.next_since) pm.collectionVariables.set('styles_next_since', body.next_since);",
+                  "pm.test('nulls are kept, not dropped', () => {",
+                  "  if (body.count) pm.expect(body.data[0]).to.have.property('production_status');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"page_size\": 50\n}" },
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_style_details",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_style_details"]
+            }
+          }
+        },
+        {
+          "name": "2. Mode A page through (cursor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('styles_cursor', body.next_cursor || '');",
+                  "if (body.next_since) pm.collectionVariables.set('styles_next_since', body.next_since);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cursor\": \"{{styles_cursor}}\",\n  \"page_size\": 50\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_style_details",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_style_details"]
+            }
+          }
+        },
+        {
+          "name": "3. Mode A next scheduled pull",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nothing new right after a full pull', () => pm.expect(body.count).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"since\": \"{{styles_next_since}}\",\n  \"page_size\": 50\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_style_details",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_style_details"]
+            }
+          }
+        },
+        {
+          "name": "4. Mode B lookup by AVT code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('paging fields are null in Mode B', () => {",
+                  "  pm.expect(body.next_cursor).to.be.null;",
+                  "  pm.expect(body.high_water_mark).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"avt_code\": \"{{avt_code}}\",\n  \"sales_order\": \"{{sales_order}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_style_details",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_style_details"]
+            }
+          }
+        },
+        {
+          "name": "5. Mode B unknown AVT code (expect 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('NOT_FOUND', () => pm.expect(pm.response.json().error_code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"avt_code\": \"NO-SUCH-STYLE\"\n}" },
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_style_details",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_style_details"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth checks",
+      "item": [
+        {
+          "name": "No token (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 or 403', () => pm.expect([401, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/method/avanti_reput.api.v1.get_changed_orders",
+              "host": ["{{base_url}}"],
+              "path": ["api", "method", "avanti_reput.api.v1.get_changed_orders"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

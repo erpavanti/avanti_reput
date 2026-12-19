@@ -649,3 +649,150 @@ def _freeze_if_done(so_item, ctx, settings, style_name) -> bool:
 				doctype, name, "record_status", "Frozen", update_modified=False
 			)
 	return True
+
+
+# ---------------------------------------------------------------------------
+# Serving: stored record -> API 2 payload
+# ---------------------------------------------------------------------------
+def style_record_to_payload(doc, stale: bool = False) -> dict:
+	"""Turn a stored Reput Style Data record back into the API-2 shape.
+
+	The APIs read only the register tables (plan.md sections 1 and 7), never
+	live ERPNext tables, so this is the serving path. It mirrors
+	build_style_payload() section for section.
+	"""
+	from avanti_reput.utils.dt import to_iso
+
+	try:
+		plant_addresses = json.loads(doc.plant_addresses or "[]")
+	except ValueError:
+		plant_addresses = []
+
+	return {
+		"record_id": doc.name,
+		"avt_code": doc.avt_code,
+		"updated_at": to_iso(doc.updated_at),
+		"change_type": None,  # set by the API from the share register
+		"record_status": (doc.record_status or "Active").lower(),
+		"data_as_of": to_iso(doc.data_as_of),
+		"stale": bool(stale),
+		"production_status": doc.production_status,
+		"order": {
+			"sales_order": doc.sales_order,
+			"so_item_id": doc.so_item,
+			"buyer_po_no": doc.buyer_po_no,
+			"buyer": doc.customer,
+			"order_qty": _float_or_none(doc.order_qty),
+			"uom": doc.uom,
+			"delivery_date": _date(doc.delivery_date),
+		},
+		"product": {
+			"item_code": doc.item_code,
+			"item_name": doc.item_name,
+			"description": doc.description,
+			"item_group": doc.item_group,
+			"product_division": doc.product_division,
+			"image_url": doc.image_url,
+			"hsn_code": doc.hsn_code,
+			"country_of_origin": doc.country_of_origin,
+			"type_of_packing": doc.type_of_packing,
+			"master_carton_qty": _float_or_none(doc.master_carton_qty),
+			"inner_carton_qty": _float_or_none(doc.inner_carton_qty),
+			"no_of_cartons": _float_or_none(doc.no_of_cartons),
+		},
+		"manufacturer": {
+			"legal_name": doc.manufacturer_legal_name,
+			"country": doc.manufacturer_country,
+			"site_location": doc.site_location,
+			"plant_address": plant_addresses[0] if plant_addresses else None,
+			"plant_addresses": plant_addresses,
+		},
+		"manufacturing": {
+			"bom_no": doc.bom_no,
+			"bom_source": doc.bom_source or None,
+			"wo_qty": _float_or_none(doc.wo_qty),
+			"produced_qty": _float_or_none(doc.produced_qty),
+			"start_date": _date(doc.manufacturing_start),
+			"end_date": _date(doc.manufacturing_end),
+		},
+		"delivery": {
+			"delivered_qty": _float_or_none(doc.delivered_qty),
+			"last_delivery_date": _date(doc.last_delivery_date),
+		},
+		"materials_per_piece": [
+			{
+				"item_code": r.item_code,
+				"item_name": r.item_name,
+				"item_group": r.item_group,
+				"category": r.material_category,
+				"sub_category": r.sub_category,
+				"qty_per_piece": _float_or_none(r.qty_per_piece),
+				"uom": r.uom,
+				"composition_text": r.composition_text,
+				"gsm_min": _float_or_none(r.gsm_min),
+				"gsm_max": _float_or_none(r.gsm_max),
+				"description": r.description,
+			}
+			for r in doc.materials
+		],
+		"processes": [
+			{
+				"sequence": r.sequence,
+				"operation": r.operation,
+				"workstation": r.workstation,
+				"time_in_mins": _float_or_none(r.time_in_mins),
+				"bom_no": r.bom_no,
+			}
+			for r in doc.processes
+		],
+		"production": [
+			{
+				"operation": r.operation,
+				"month": r.month,
+				"input_qty": _float_or_none(r.input_qty),
+				"completed_qty": _float_or_none(r.completed_qty),
+				"process_loss_qty": _float_or_none(r.process_loss_qty),
+				"job_cards": r.job_card_count,
+				"time_mins": _float_or_none(r.total_time_mins),
+				"working_days": r.working_days,
+			}
+			for r in doc.production
+		],
+		"material_issues": [
+			{
+				"item_code": r.item_code,
+				"item_name": r.item_name,
+				"category": r.material_category,
+				"sub_category": r.sub_category,
+				"month": r.month,
+				"qty": _float_or_none(r.qty),
+				"uom": r.uom,
+			}
+			for r in doc.material_issues
+		],
+		"suppliers": [
+			{
+				"item_code": r.item_code,
+				"supplier": r.supplier,
+				"supplier_name": r.supplier_name,
+				"city": r.city,
+				"state": r.state,
+				"country": r.country,
+				"last_receipt_date": _date(r.last_receipt_date),
+			}
+			for r in doc.suppliers
+		],
+		"dispatch": [
+			{
+				"delivery_note": r.delivery_note,
+				"date": _date(r.posting_date),
+				"qty": _float_or_none(r.qty),
+				"uom": r.uom,
+				"mode_of_transport": r.mode_of_transport,
+				"ship_to_city": r.ship_to_city,
+				"ship_to_state": r.ship_to_state,
+				"ship_to_country": r.ship_to_country,
+			}
+			for r in doc.dispatch
+		],
+	}

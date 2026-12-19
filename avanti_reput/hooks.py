@@ -15,6 +15,15 @@ required_apps = ["erpnext"]
 doctype_js = {"Sales Order": "public/js/sales_order.js"}
 
 # ---------------------------------------------------------------------------
+# Request logging
+# ---------------------------------------------------------------------------
+# plan.md section 4.4: every call is logged, including the ones Frappe rejects
+# before the endpoint runs (a malformed token, a rate-limit refusal). The
+# endpoint logs the rest itself and sets a flag this hook checks, so no call is
+# logged twice.
+after_request = ["avanti_reput.api.logging.log_rejected_call"]
+
+# ---------------------------------------------------------------------------
 # Scheduler
 # ---------------------------------------------------------------------------
 # The tick runs every 15 minutes and does nothing at all unless
