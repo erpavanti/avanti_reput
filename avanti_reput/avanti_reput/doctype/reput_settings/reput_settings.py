@@ -74,3 +74,23 @@ def enqueue_full_rebuild():
 
 	_enqueue()
 	return _("Full rebuild queued. Watch it in Reput Sync Log.")
+
+
+@frappe.whitelist()
+def clear_stuck_sync():
+	"""Settings button: release a lock left behind by a run that was killed.
+
+	A killed worker never runs run_sync's finally block, so sync_running_since
+	stays set. That is not cosmetic: the APIs cap their high-water mark at it
+	(plan.md section 6.0), so RePut would be served nothing newer than the
+	moment the dead run started, and the scheduler would never start another
+	sync. The tick clears a stale lock by itself within 15 minutes; this is
+	for when you do not want to wait.
+	"""
+	check_manager()
+
+	from avanti_reput.sync.scheduler import clear_stale_lock
+
+	if clear_stale_lock(force=True):
+		return _("Lock released. The next sync can start, and the APIs are serving normally again.")
+	return _("No sync lock is set. Nothing to clear.")

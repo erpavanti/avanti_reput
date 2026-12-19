@@ -12,6 +12,7 @@
   "cb_status",
   "last_successful_sync",
   "sync_running_since",
+  "sync_heartbeat_at",
   "sb_scheduler",
   "sync_enabled",
   "sync_time",
@@ -70,6 +71,13 @@
    "fieldname": "sync_running_since",
    "fieldtype": "Datetime",
    "label": "Sync Running Since",
+   "read_only": 1
+  },
+  {
+   "description": "Touched after every batch while a sync runs. If this falls far behind, the run died without clearing sync_running_since - a killed worker never runs its finally block - and the scheduler clears the lock on its next tick.",
+   "fieldname": "sync_heartbeat_at",
+   "fieldtype": "Datetime",
+   "label": "Sync Heartbeat At",
    "read_only": 1
   },
   {

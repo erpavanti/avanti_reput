@@ -16,6 +16,15 @@ frappe.ui.form.on("Reput Settings", {
 
 		frm.add_custom_button(__("Run Self Check"), () => self_check(frm), __("Tools"));
 
+		if (frm.doc.sync_running_since) {
+			frm.add_custom_button(__("Clear Stuck Sync"), () => clear_stuck(frm), __("Tools"));
+			frm.dashboard.set_headline_safe(
+				__("A sync has been running since {0}. While this is set, the APIs serve nothing newer than that moment. If no sync is really running, use Tools &gt; Clear Stuck Sync.", [
+					frappe.datetime.str_to_user(frm.doc.sync_running_since),
+				])
+			);
+		}
+
 		frm.add_custom_button(__("Sync Log"), () => frappe.set_route("List", "Reput Sync Log"), __("View"));
 		frm.add_custom_button(__("API Log"), () => frappe.set_route("List", "Reput API Log"), __("View"));
 		frm.add_custom_button(__("Order Register"), () => frappe.set_route("List", "Reput Order Register"), __("View"));
@@ -86,4 +95,20 @@ function self_check(frm) {
 			}).show();
 		},
 	});
+}
+
+function clear_stuck(frm) {
+	frappe.confirm(
+		__("Release the sync lock? Only do this when no sync is actually running."),
+		() => {
+			frappe.call({
+				method: "avanti_reput.avanti_reput.doctype.reput_settings.reput_settings.clear_stuck_sync",
+				freeze: true,
+				callback(r) {
+					if (r.message) frappe.msgprint(r.message);
+					frm.reload_doc();
+				},
+			});
+		}
+	);
 }

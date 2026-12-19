@@ -22,6 +22,7 @@ TEST_MODULES = (
 	"avanti_reput.tests.test_parse",
 	"avanti_reput.tests.test_hashing",
 	"avanti_reput.tests.test_api_paging",
+	"avanti_reput.tests.test_scheduler",
 )
 
 MANAGER_ROLES = ("Reput Integration Manager", "System Manager")

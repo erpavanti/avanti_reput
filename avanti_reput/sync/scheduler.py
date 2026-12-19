@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Auriga IT and contributors
 # For license information, please see license.txt
-"""The only scheduler entry point.
+"""The only scheduler entry point, and recovery from a dead sync.
 
 hooks.py calls tick() every 15 minutes. It reads the schedule out of
 Reput Settings rather than out of hooks.py, so Avanti can move the sync time,
@@ -8,10 +8,23 @@ or stop it altogether, without a deploy.
 
 tick() does nothing at all - no queries, no queue job - unless both
 `enabled` and `sync_enabled` are on.
+
+It also clears a dead lock. run_sync() clears `sync_running_since` in a
+finally block, but a worker that is killed - a deploy mid-sync, an OOM, a
+restart - never reaches it. The lock left behind is not cosmetic: the APIs cap
+their high-water mark at `sync_running_since` (plan.md section 6.0), so a
+stuck lock means RePut is served nothing newer than the moment that dead run
+started, and tick() itself would never start another sync. So a run that has
+stopped breathing is declared dead and cleared.
 """
 
 import frappe
 from frappe.utils import cint, get_datetime, get_time, getdate, now_datetime
+
+#: How long a run may go without touching its heartbeat before we call it
+#: dead. The heartbeat is written after every batch; at live volumes a batch
+#: is minutes, not an hour.
+STALE_AFTER_MINUTES = 60
 
 
 def tick():
@@ -24,6 +37,13 @@ def tick():
 		# No cut-off date set, so there is no defined scope to sync.
 		return
 
+	if settings.sync_running_since:
+		if not clear_stale_lock():
+			# A run really is in progress. Leave last_scheduled_run_date
+			# alone so this tick comes back in 15 minutes.
+			return
+		settings = frappe.get_cached_doc("Reput Settings")
+
 	today = getdate()
 	if settings.last_scheduled_run_date and getdate(settings.last_scheduled_run_date) >= today:
 		# Already started today's run.
@@ -31,11 +51,6 @@ def tick():
 
 	if now_datetime().time() < get_time(settings.sync_time or "02:00:00"):
 		# Not time yet.
-		return
-
-	if settings.sync_running_since:
-		# A run is still going. Leave last_scheduled_run_date alone so this
-		# tick comes back in 15 minutes.
 		return
 
 	# Claim the day before enqueueing, so two workers ticking at the same
@@ -48,3 +63,73 @@ def tick():
 	from avanti_reput.sync import enqueue_incremental_sync
 
 	enqueue_incremental_sync(sync_type="Incremental")
+
+
+# ---------------------------------------------------------------------------
+# Dead-lock recovery
+# ---------------------------------------------------------------------------
+def lock_silence_minutes(sync_running_since, sync_heartbeat_at, now) -> float | None:
+	"""Minutes since the running sync last showed any sign of life.
+
+	None when there is no lock at all. Pure, so it can be tested without a
+	database.
+	"""
+	if not sync_running_since:
+		return None
+
+	seen = [get_datetime(sync_running_since)]
+	if sync_heartbeat_at:
+		seen.append(get_datetime(sync_heartbeat_at))
+
+	return (get_datetime(now) - max(seen)).total_seconds() / 60.0
+
+
+def is_stale(sync_running_since, sync_heartbeat_at, now, threshold=STALE_AFTER_MINUTES) -> bool:
+	silence = lock_silence_minutes(sync_running_since, sync_heartbeat_at, now)
+	return silence is not None and silence > threshold
+
+
+def clear_stale_lock(force: bool = False) -> bool:
+	"""Release a lock whose run is dead. Returns True if one was released."""
+	settings = frappe.get_single("Reput Settings")
+	if not settings.sync_running_since:
+		return False
+
+	if not force and not is_stale(
+		settings.sync_running_since, settings.sync_heartbeat_at, now_datetime()
+	):
+		return False
+
+	silence = lock_silence_minutes(
+		settings.sync_running_since, settings.sync_heartbeat_at, now_datetime()
+	)
+	note = (
+		f"Lock released after {silence:.0f} minutes without a heartbeat. "
+		"The run was killed before it could finish - most often a deploy or a "
+		"worker restart mid-sync. Records written before it died are kept; "
+		"the rest are picked up by the next run."
+	)
+
+	for log in frappe.get_all(
+		"Reput Sync Log", filters={"status": "Running"}, pluck="name"
+	):
+		frappe.db.set_value(
+			"Reput Sync Log",
+			log,
+			{
+				"status": "Failed",
+				"ended_on": now_datetime(),
+				"error_details": note,
+			},
+			update_modified=False,
+		)
+
+	frappe.db.set_value(
+		"Reput Settings",
+		None,
+		{"sync_running_since": None, "sync_heartbeat_at": None},
+		update_modified=False,
+	)
+	frappe.db.commit()
+	frappe.clear_cache(doctype="Reput Settings")
+	return True

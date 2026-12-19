@@ -90,7 +90,12 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 			"watermark_to": watermark_to,
 		}
 	).insert(ignore_permissions=True)
-	frappe.db.set_value("Reput Settings", None, "sync_running_since", started, update_modified=False)
+	frappe.db.set_value(
+		"Reput Settings",
+		None,
+		{"sync_running_since": started, "sync_heartbeat_at": started},
+		update_modified=False,
+	)
 	frappe.db.commit()
 
 	counts = {
@@ -132,6 +137,13 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 					errors.append(f"{so_item}: {exc}")
 					frappe.log_error(title=f"avanti_reput sync: {so_item}")
 			frappe.db.commit()
+			# Proof of life. A run that dies - a killed worker, a deploy
+			# mid-sync - never reaches its finally block, so this is how the
+			# scheduler tells a dead lock from a slow one.
+			frappe.db.set_value(
+				"Reput Settings", None, "sync_heartbeat_at", now_datetime(), update_modified=False
+			)
+			frappe.db.commit()
 
 		failed_share = (
 			counts["records_failed"] / counts["so_items_scanned"]
@@ -160,7 +172,12 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 
 	finally:
 		ended = now_datetime()
-		frappe.db.set_value("Reput Settings", None, "sync_running_since", None, update_modified=False)
+		frappe.db.set_value(
+			"Reput Settings",
+			None,
+			{"sync_running_since": None, "sync_heartbeat_at": None},
+			update_modified=False,
+		)
 		log.db_set(
 			{
 				"status": status,
