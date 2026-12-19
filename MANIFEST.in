@@ -1,0 +1,18 @@
+include MANIFEST.in
+include requirements.txt
+include *.json
+include *.md
+include *.py
+include *.txt
+recursive-include avanti_reput *.css
+recursive-include avanti_reput *.csv
+recursive-include avanti_reput *.html
+recursive-include avanti_reput *.ics
+recursive-include avanti_reput *.js
+recursive-include avanti_reput *.json
+recursive-include avanti_reput *.md
+recursive-include avanti_reput *.png
+recursive-include avanti_reput *.py
+recursive-include avanti_reput *.svg
+recursive-include avanti_reput *.txt
+recursive-exclude avanti_reput *.pyc
