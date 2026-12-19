@@ -122,8 +122,8 @@
    "read_only": 1
   },
   {
-   "default": "200",
-   "description": "Commit every N records.",
+   "default": "50",
+   "description": "Commit every N lines. Each commit is also when the Sync Queue rows flip to Done, so this is how often progress becomes visible. Small keeps the view live and the transactions short; large is marginally faster and shows almost nothing until a chunk ends.",
    "fieldname": "sync_batch_size",
    "fieldtype": "Int",
    "label": "Sync Batch Size"
