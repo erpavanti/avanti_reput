@@ -10,7 +10,7 @@ gave you last time?**
 
 ## 1. Connect
 
-| | |
+| Setting | Value |
 |---|---|
 | Base URL | `https://<avanti-site>/api/method/avanti_reput.api.v1.` |
 | Auth header | `Authorization: token <api_key>:<api_secret>` |
@@ -68,7 +68,7 @@ loop:
 save(r.next_since)             # only after the loop ends
 ```
 
-| | page_size | Approx. calls |
+| API | page_size | Approx. calls |
 |---|---|---|
 | API 1 | 200 | ~90 |
 | API 2 | 25–50 | ~400–700 |
@@ -249,7 +249,7 @@ returns `400`. `404` if nothing matches. Paging fields come back `null`.
 
 Our data refreshes **once a day at 02:00 IST**. Polling more often returns nothing new.
 
-| | |
+| Call | Schedule |
 |---|---|
 | API 1 | daily, ~04:00 IST, with its own saved `next_since` |
 | API 2 Mode A | daily, after API 1, with its **own separate** saved `next_since` |
@@ -259,7 +259,7 @@ Our data refreshes **once a day at 02:00 IST**. Polling more often returns nothi
 
 ## 8. Things to know
 
-| | |
+| Point | Detail |
 |---|---|
 | **Quantities are sent in the UOM as stored** | Thread and tape sit in mixed UOMs (Box / Cone / Meter / Pcs / Kg). We do not convert. Every quantity has its `uom` beside it. |
 | **`buyer_po_no` may hold several POs** | Comma-separated, as captured on the order. |
