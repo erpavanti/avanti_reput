@@ -25,7 +25,7 @@ stopped breathing is declared dead and cleared.
 """
 
 import frappe
-from frappe.utils import cint, get_datetime, get_time, getdate, now_datetime
+from frappe.utils import add_to_date, cint, get_datetime, get_time, getdate, now_datetime
 
 #: How long a run may go without touching its heartbeat before we call it
 #: dead. The heartbeat is written after every batch; at live volumes a batch
@@ -42,6 +42,9 @@ def tick():
 	if not settings.backfill_from_date:
 		# No cut-off date set, so there is no defined scope to sync.
 		return
+
+	if not settings.sync_running_since:
+		close_orphaned_logs()
 
 	if settings.sync_running_since:
 		if not clear_stale_lock():
@@ -105,6 +108,41 @@ def lock_silence_minutes(sync_running_since, sync_heartbeat_at, now) -> float | 
 def is_stale(sync_running_since, sync_heartbeat_at, now, threshold=STALE_AFTER_MINUTES) -> bool:
 	silence = lock_silence_minutes(sync_running_since, sync_heartbeat_at, now)
 	return silence is not None and silence > threshold
+
+
+def close_orphaned_logs() -> int:
+	"""Finish Sync Log rows left Running when no sync holds the lock.
+
+	The log row and the lock are written in one transaction, so a Running log
+	with no lock means the run is gone - or that something cleared the lock
+	out from under it. Either way the row is not going to close itself, and a
+	list of permanently Running syncs is worse than useless.
+	"""
+	cutoff = add_to_date(now_datetime(), minutes=-STALE_AFTER_MINUTES)
+	orphans = frappe.get_all(
+		"Reput Sync Log",
+		filters={"status": "Running", "started_on": ("<", cutoff)},
+		pluck="name",
+	)
+	for name in orphans:
+		frappe.db.set_value(
+			"Reput Sync Log",
+			name,
+			{
+				"status": "Failed",
+				"ended_on": now_datetime(),
+				"error_details": (
+					"Closed by the scheduler: the run was still marked Running "
+					"but held no lock, so it was no longer alive. Anything it "
+					"had written is kept, and whatever it had not reached is "
+					"still queued."
+				),
+			},
+			update_modified=False,
+		)
+	if orphans:
+		frappe.db.commit()
+	return len(orphans)
 
 
 def clear_stale_lock(force: bool = False) -> bool:

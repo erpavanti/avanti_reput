@@ -136,6 +136,7 @@ def run_sync(
 
 	try:
 		# -- plan ---------------------------------------------------------
+		planned: list[str] | None = None
 		if not continue_only:
 			watermark_to = started
 			watermark_from = _watermark_from(settings, sync_type, from_date)
@@ -143,6 +144,9 @@ def run_sync(
 				settings, sync_type, watermark_from, watermark_to, sales_order
 			)
 			queue.plan(so_items, sync_type)
+			if sales_order:
+				# Drain only this order's lines, not the queue at large.
+				planned = so_items
 			if watermarked:
 				frappe.db.set_value(
 					"Reput Settings",
@@ -157,7 +161,7 @@ def run_sync(
 
 		# -- drain one chunk ----------------------------------------------
 		deadline = time.monotonic() + budget_seconds
-		todo = queue.take(chunk_size)
+		todo = queue.take(chunk_size, only=planned)
 		done_in_batch = 0
 
 		for so_item in todo:
@@ -225,7 +229,13 @@ def run_sync(
 		frappe.log_error(title="avanti_reput sync failed")
 
 	finally:
-		pending = queue.pending_count()
+		# Nothing in here may raise. If it did, sync_running_since would stay
+		# set and the APIs would be capped until the heartbeat recovery
+		# noticed an hour later.
+		try:
+			pending = queue.pending_count()
+		except Exception:
+			pending = 0
 		ended = now_datetime()
 		frappe.db.set_value(
 			"Reput Settings",

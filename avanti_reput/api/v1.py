@@ -237,13 +237,23 @@ def _refresh_if_stale(names, settings) -> set:
 # ---------------------------------------------------------------------------
 # Paging (plan.md section 6.0)
 # ---------------------------------------------------------------------------
-def _high_water_mark():
-	"""H = now - 5s, and never past a running sync's start."""
-	hwm = now_datetime() - timedelta(seconds=HWM_LAG_SECONDS)
-	running = frappe.db.get_single_value("Reput Settings", "sync_running_since")
-	if running:
-		hwm = min(hwm, get_datetime(running))
+def high_water_mark(now, sync_running_since=None):
+	"""H = now - 5s, and never past a running sync's start.
+
+	Pure, and deliberately so: this one rule decides whether a row can be
+	lost, and it should be testable without a site.
+	"""
+	hwm = get_datetime(now) - timedelta(seconds=HWM_LAG_SECONDS)
+	if sync_running_since:
+		hwm = min(hwm, get_datetime(sync_running_since))
 	return hwm
+
+
+def _high_water_mark():
+	return high_water_mark(
+		now_datetime(),
+		frappe.db.get_single_value("Reput Settings", "sync_running_since"),
+	)
 
 
 def _page(doctype, since_raw, cursor_raw, limit, call):

@@ -96,18 +96,33 @@ def _sales_orders_of(so_items: list[str]) -> dict[str, str]:
 	return out
 
 
-def take(limit: int) -> list[str]:
-	"""The next chunk of pending lines, oldest first."""
+def take(limit: int, only: list[str] | None = None) -> list[str]:
+	"""The next chunk of pending lines, oldest first.
+
+	`only` restricts the chunk to a given set. The Sales Order button needs
+	that: its lines join the back of a FIFO queue, so behind a backfill the
+	button would spend its run on somebody else's work and appear to do
+	nothing for the order the user is looking at.
+	"""
 	if limit < 1:
 		return []
+
+	params = {"pending": PENDING, "limit": limit}
+	restrict = ""
+	if only is not None:
+		if not only:
+			return []
+		restrict = "AND so_item IN %(only)s"
+		params["only"] = only
+
 	return frappe.db.sql_list(
 		f"""
 		SELECT so_item FROM `tab{DOCTYPE}`
-		WHERE status = %(pending)s
+		WHERE status = %(pending)s {restrict}
 		ORDER BY queued_on ASC, name ASC
 		LIMIT %(limit)s
 		""",
-		{"pending": PENDING, "limit": limit},
+		params,
 	)
 
 

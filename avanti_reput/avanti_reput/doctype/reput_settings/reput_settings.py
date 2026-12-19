@@ -58,15 +58,9 @@ class ReputSettings(Document):
 
 def keep_runtime_fields_for(doc):
 	"""Put the sync's own fields back to whatever is in the database."""
-	stored = frappe.db.get_values(
-		"Singles",
-		{"doctype": "Reput Settings", "field": ("in", RUNTIME_FIELDS)},
-		["field", "value"],
-		as_dict=True,
-	)
-	current = {row.field: row.value for row in stored}
+	stored = frappe.db.get_singles_dict("Reput Settings")
 	for fieldname in RUNTIME_FIELDS:
-		doc.set(fieldname, current.get(fieldname) or None)
+		doc.set(fieldname, stored.get(fieldname) or None)
 
 
 def get_settings():
