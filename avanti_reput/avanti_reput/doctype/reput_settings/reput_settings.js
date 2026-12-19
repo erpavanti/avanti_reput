@@ -14,6 +14,8 @@ frappe.ui.form.on("Reput Settings", {
 			});
 		}
 
+		frm.add_custom_button(__("Run Self Check"), () => self_check(frm), __("Tools"));
+
 		frm.add_custom_button(__("Sync Log"), () => frappe.set_route("List", "Reput Sync Log"), __("View"));
 		frm.add_custom_button(__("API Log"), () => frappe.set_route("List", "Reput API Log"), __("View"));
 		frm.add_custom_button(__("Order Register"), () => frappe.set_route("List", "Reput Order Register"), __("View"));
@@ -42,6 +44,46 @@ function run(frm, method) {
 		freeze_message: __("Queueing..."),
 		callback(r) {
 			if (r.message) frappe.msgprint(r.message);
+		},
+	});
+}
+
+// The site has no bench shell on Frappe Cloud, so this runs the same unit
+// tests `bench run-tests --app avanti_reput` would run, from the form.
+function self_check(frm) {
+	frappe.call({
+		method: "avanti_reput.selfcheck.run_self_check",
+		freeze: true,
+		freeze_message: __("Running the self check..."),
+		callback(r) {
+			const res = r.message;
+			if (!res) return;
+
+			const rows = [...res.failures, ...res.errors]
+				.map(
+					(f) => `<tr>
+						<td style="white-space:nowrap"><code>${frappe.utils.escape_html(f.test)}</code></td>
+						<td>${frappe.utils.escape_html(f.message)}</td>
+					</tr>`
+				)
+				.join("");
+
+			const summary = res.ok
+				? `<div class="alert alert-success">${__("All {0} checks passed", [res.total])} &middot; ${res.duration_ms} ms</div>`
+				: `<div class="alert alert-danger">${__("{0} of {1} checks failed", [res.failed, res.total])} &middot; ${res.duration_ms} ms</div>`;
+
+			const table = rows
+				? `<table class="table table-bordered table-sm">
+						<thead><tr><th>${__("Test")}</th><th>${__("Message")}</th></tr></thead>
+						<tbody>${rows}</tbody>
+					</table>`
+				: "";
+
+			new frappe.ui.Dialog({
+				title: __("Self Check"),
+				size: "large",
+				fields: [{ fieldtype: "HTML", fieldname: "result", options: summary + table }],
+			}).show();
 		},
 	});
 }

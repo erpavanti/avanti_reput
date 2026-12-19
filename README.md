@@ -21,6 +21,13 @@ writes only to its own doctypes.
 The whole feature is off until `Reput Settings.enabled` is ticked. The daily
 sync additionally needs `sync_enabled`, and runs at `Reput Settings.sync_time`.
 
+#### Self check
+
+Frappe Cloud gives no bench shell, so `bench run-tests --app avanti_reput` is
+not available on Avanti's sites. **Reput Settings → Tools → Run Self Check**
+runs the same unit tests from the form and reports what passed. It refuses to
+run while a sync is in progress.
+
 See `docs/RePut_API_Document.md` for the API contract given to RePut.
 
 #### License
