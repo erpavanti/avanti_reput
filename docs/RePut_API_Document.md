@@ -403,7 +403,7 @@ of the mapping sheet. We send what is there; we never invent a value.
 | **`buyer_po_no`** | Often holds several buyer PO numbers, comma-separated, on one Sales Order. Sent exactly as captured. |
 | **`mode_of_transport`** | Reads `Road` on effectively every record because it is a default, not a real capture. Treat with care. |
 | **GSM and composition** | Parsed out of the item name, which follows a house convention. `item_name` is always sent too, so you can re-parse. |
-| **`composition_text`** | Sent only for `Fabric`, `Fiber`, `Yarn` and `Foam` rows. It is `null` on trims, packaging and consumables, where the leading word of the item name is a brand or a shape rather than a material. |
+| **`composition_text`** | Sent only for `Fabric`, `Fiber`, `Yarn` and `Foam` rows. It is `null` on trims, packaging and consumables, where the leading word of the item name is a brand or a shape rather than a material. Yarn is named count first (`6/1-Cotton-…`), so the count is skipped and the material after it is used. Where the material is not near the front of the name it is `null` rather than a guess — `item_name` is always sent, so you can re-parse. |
 | **`gsm_min` / `gsm_max`** | `null` when the item name carries no GSM. Never `0` - that would read as a real weight. |
 | **`sub_category` on stickers** | An item named `Carton Sticker-4"X4"` is a label, and is reported as `Tag/Label`, not `Carton`. Only `Carton Master` and `Carton Separator` style items count as `Carton`. |
 | **`produced_qty` / `wo_qty`** | Avanti raises Work Orders per production stage (cutting, stitching, finishing, finished good). Only the Work Orders producing the finished good itself are counted, otherwise the figure would be several times the order quantity. |

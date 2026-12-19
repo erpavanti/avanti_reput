@@ -124,8 +124,14 @@ def parse_gsm(item_name: str | None) -> tuple[float | None, float | None]:
 # ---------------------------------------------------------------------------
 # Composition (DP-067, DP-080)
 # ---------------------------------------------------------------------------
-#: Tokens that are a size, a shade or a count, never a material.
-_NOT_A_MATERIAL = re.compile(r"^[\d\W]+$")
+#: A material token: starts with a letter and carries no digits. That rules
+#: out yarn counts (6/1, 2/10), sizes (60"), measures (10X700 Mtr) and shade
+#: numbers, which is everything that sits around the material in these names.
+_MATERIAL_TOKEN = re.compile(r"^[A-Za-z][A-Za-z ]*$")
+
+#: How far into the name to look before giving up. Avanti puts the material
+#: first or second; past that we are guessing.
+_MAX_TOKENS = 3
 
 #: A hyphen separates the name's parts unless it sits between two digits -
 #: `180-200 Gsm` and `10X700` are one token, `Polyester-Velboa` is two.
@@ -151,22 +157,28 @@ def parse_composition(item_name: str | None) -> str | None:
 	`Polyester-Velboa-Quilted Red Dot Print-60"-200 Gsm` -> `Polyester`
 	`Polyester Velboa Dark Aqua 60" 180-200 Gsm`         -> `Polyester`
 	`Recycled Polyester-Sherpa-White-200 Gsm`            -> `Recycled Polyester`
+	`6/1-Cotton-Sodhi-Green`                             -> `Cotton`
+	`2/10-Rpet-Cone-Natural`                             -> `Rpet`
+
+	Yarn is named count first, so the leading token is a number and the
+	material is the one after it. Returning nothing there threw away a value
+	that is plainly in the name.
 	"""
 	if not item_name:
 		return None
 
 	parts = _SEPARATOR.split(item_name)
 	if len(parts) > 1:
-		# Hyphen-separated house convention. The head can be several words
+		# Hyphen-separated house convention. A part can be several words
 		# ("Recycled Polyester").
-		token = parts[0].strip()
+		candidates = parts
 	else:
-		# Plain prose. Only the first word is the material.
-		head = item_name.strip()
-		token = head.split()[0] if head.split() else ""
+		# Plain prose. The material is the first word, not the whole phrase.
+		candidates = item_name.strip().split()
 
-	token = token.strip().strip('"').strip()
+	for candidate in candidates[:_MAX_TOKENS]:
+		token = candidate.strip().strip('"').strip()
+		if token and _MATERIAL_TOKEN.match(token):
+			return token
 
-	if not token or _NOT_A_MATERIAL.match(token):
-		return None
-	return token
+	return None

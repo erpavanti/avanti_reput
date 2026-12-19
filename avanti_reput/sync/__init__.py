@@ -261,6 +261,19 @@ def run_sync(
 	if status in ("Partial", "Failed"):
 		_alert(settings, log.name, status, counts, errors)
 
+	# Chain straight into the next chunk rather than waiting for the tick.
+	# Each job is still bounded by chunk_size and max_run_minutes, so this
+	# shortens a backfill without making any single job longer - the tick
+	# alone left the queue idle for a third of every cycle. Never after a
+	# failure, or a run that cannot make progress would spin.
+	if (
+		pending
+		and status != "Failed"
+		and not sales_order
+		and cint(frappe.db.get_single_value("Reput Settings", "auto_continue"))
+	):
+		enqueue_continue()
+
 	return log.name
 
 

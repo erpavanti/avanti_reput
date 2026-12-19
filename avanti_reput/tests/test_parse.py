@@ -110,8 +110,15 @@ class TestComposition(unittest.TestCase):
 			"Recycled Polyester",
 		)
 
-	def test_numeric_head_is_not_a_material(self):
-		self.assertIsNone(parse.parse_composition("2/10-Cotton-Yarn-UV Clear-Orange"))
+	def test_a_numeric_head_is_skipped_not_returned(self):
+		# "2/10" is a yarn count. It is never the answer, but it no longer
+		# ends the search either - see TestCompositionPastACount.
+		self.assertNotEqual(
+			parse.parse_composition("2/10-Cotton-Yarn-UV Clear-Orange"), "2/10"
+		)
+
+	def test_a_name_with_no_material_at_all_gives_none(self):
+		self.assertIsNone(parse.parse_composition('60"-200 Gsm-2/10'))
 
 	def test_blank(self):
 		self.assertIsNone(parse.parse_composition(None))
@@ -147,3 +154,41 @@ class TestCompositionIsOnlyForFabricLikeMaterials(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class TestCompositionPastACount(unittest.TestCase):
+	"""Avanti names yarn count first, so the material is the second token."""
+
+	def test_yarn_count_is_skipped(self):
+		self.assertEqual(parse.parse_composition("6/1-Cotton-Sodhi-Green"), "Cotton")
+		self.assertEqual(parse.parse_composition("2/10-Rpet-Cone-Natural"), "Rpet")
+		self.assertEqual(
+			parse.parse_composition("2/10-Cotton-Yarn-UV Clear-Orange"), "Cotton"
+		)
+
+	def test_a_leading_material_still_wins(self):
+		self.assertEqual(
+			parse.parse_composition('Polyester-Velboa-Quilted Red Dot-60"-200 Gsm'),
+			"Polyester",
+		)
+
+	def test_measures_and_shades_are_never_taken(self):
+		# Nothing here is a material, and we would rather send null than
+		# "10X700 Mtr" or "Shade 52".
+		self.assertIsNone(parse.parse_composition('60"-10X700 Mtr-Shade 52'))
+
+	def test_it_scans_a_little_way_in(self):
+		# Third token is still close enough to the front to trust.
+		self.assertEqual(parse.parse_composition("6/1-20X30-500 Gsm-Cotton"), "Cotton")
+
+	def test_it_gives_up_rather_than_wander(self):
+		# Synthetic, to pin the limit itself: with the material only in the
+		# fourth part we would be guessing, so send null and let RePut read
+		# item_name, which is always sent alongside.
+		self.assertEqual(parse._MAX_TOKENS, 3)
+		self.assertIsNone(parse.parse_composition("X1-X2-X3-Cotton"))
+		self.assertEqual(parse.parse_composition("X1-X2-Cotton-X3"), "Cotton")
+
+	def test_yarn_composition_now_reaches_the_builder(self):
+		self.assertEqual(parse.composition("6/1-Cotton-Sodhi-Green", parse.YARN), "Cotton")
+		self.assertIsNone(parse.composition("6/1-Cotton-Sodhi-Green", parse.PACKING))
