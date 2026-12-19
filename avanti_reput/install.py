@@ -10,7 +10,7 @@ a site installed before these fixes gets them on the next migrate.
 import frappe
 from frappe.utils import get_time
 
-from avanti_reput.patches.v1_3.ensure_doctypes import ensure_doctypes
+from avanti_reput.patches.v1_4.force_sync_doctypes import force_sync_doctypes
 
 #: The two roles the integration needs. Frappe usually creates them itself
 #: while the doctypes are synced, because they are named in the doctype
@@ -34,7 +34,7 @@ DEFAULT_SYNC_TIME = "02:00:00"
 
 
 def after_install():
-	ensure_doctypes()
+	force_sync_doctypes()
 	create_roles()
 	create_indexes()
 	set_default_sync_time()

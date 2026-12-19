@@ -28,9 +28,13 @@ import frappe
 from frappe.utils import add_to_date, cint, get_datetime, get_time, getdate, now_datetime
 
 #: How long a run may go without touching its heartbeat before we call it
-#: dead. The heartbeat is written after every batch; at live volumes a batch
-#: is minutes, not an hour.
-STALE_AFTER_MINUTES = 60
+#: dead. The heartbeat is written after every batch of sync_batch_size lines,
+#: which is about two minutes, so silence this long is not a slow run.
+#:
+#: It was an hour, which proved far too generous: a run killed by a deploy at
+#: 23:53 left the queue frozen and the APIs capped until 00:53, with 587 lines
+#: still pending and nothing to show for the wait.
+STALE_AFTER_MINUTES = 20
 
 
 def tick():
