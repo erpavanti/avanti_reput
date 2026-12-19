@@ -12,14 +12,36 @@ MIN_LOG_RETENTION_DAYS = 400
 
 MANAGER_ROLES = ("Reput Integration Manager", "System Manager")
 
+#: Fields the running sync owns. They are read-only on the form, but a save
+#: still posts them back exactly as they were when the page was loaded - so a
+#: form opened before a sync started would write NULL over a live lock the
+#: moment someone saved an unrelated setting. These are restored from the
+#: database on every save; only the sync itself writes them, through db_set,
+#: which does not pass through validate().
+RUNTIME_FIELDS = (
+	"sync_running_since",
+	"sync_heartbeat_at",
+	"last_successful_sync",
+	"last_scheduled_run_date",
+	"pending_watermark_to",
+)
+
 
 class ReputSettings(Document):
+	def keep_runtime_fields(self):
+		keep_runtime_fields_for(self)
+
 	def validate(self):
+		self.keep_runtime_fields()
 		self.log_retention_days = max(
 			cint(self.log_retention_days) or 730, MIN_LOG_RETENTION_DAYS
 		)
 		if cint(self.sync_batch_size) < 1:
-			self.sync_batch_size = 200
+			self.sync_batch_size = 50
+		if cint(self.chunk_size) < 1:
+			self.chunk_size = 300
+		if cint(self.max_run_minutes) < 1:
+			self.max_run_minutes = 10
 		if cint(self.api_max_page_size) < 1:
 			self.api_max_page_size = 500
 		if cint(self.freeze_after_days) < 0:
@@ -32,6 +54,19 @@ class ReputSettings(Document):
 				_("Set <b>Pick Data From Date</b> before enabling the integration. "
 				  "It is the cut-off: only Sales Orders dated on or after it are ever picked up.")
 			)
+
+
+def keep_runtime_fields_for(doc):
+	"""Put the sync's own fields back to whatever is in the database."""
+	stored = frappe.db.get_values(
+		"Singles",
+		{"doctype": "Reput Settings", "field": ("in", RUNTIME_FIELDS)},
+		["field", "value"],
+		as_dict=True,
+	)
+	current = {row.field: row.value for row in stored}
+	for fieldname in RUNTIME_FIELDS:
+		doc.set(fieldname, current.get(fieldname) or None)
 
 
 def get_settings():
