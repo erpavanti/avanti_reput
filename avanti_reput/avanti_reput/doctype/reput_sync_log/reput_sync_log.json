@@ -25,6 +25,7 @@
   "records_unchanged",
   "records_frozen",
   "records_failed",
+  "records_pending",
   "sb_errors",
   "error_details"
  ],
@@ -132,6 +133,14 @@
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Records Failed",
+   "read_only": 1
+  },
+  {
+   "description": "Lines still queued when this run stopped. Zero means the cycle finished.",
+   "fieldname": "records_pending",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Records Pending After",
    "read_only": 1
   },
   {

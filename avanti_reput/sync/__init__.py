@@ -2,35 +2,48 @@
 # For license information, please see license.txt
 """Sync job orchestration (plan.md section 5).
 
-Everything that writes to the register tables goes through run_sync(). It owns
-the Sync Log row, the `sync_running_since` marker the APIs depend on for their
-high-water mark (plan.md section 6.0), and the watermark advance.
+A run has two phases. It **plans** - works out which Sales Order lines need
+building and writes them to Reput Sync Queue - and then it **drains** that
+queue, a chunk at a time, within a wall-clock budget. When the budget or the
+chunk is used up it stops and leaves the rest pending; the scheduler picks the
+work up again on its next tick, or you press Continue Sync.
 
-The per-item build - detection, queries, payload building, hashing - lands in
-phase 3. This module's contract with it is deliberately small:
+Three things fall out of that, all of which we wanted:
 
-    detect.find_affected_so_items(watermark_from, watermark_to, settings) -> list[str]
-    builders.sync_so_item(so_item, settings) -> "created" | "updated" | "unchanged" | "frozen"
+* no single job runs for hours, so a backfill never stands in the way of a
+  deploy on Frappe Cloud;
+* an interrupted run loses only the chunk it was on, because everything else
+  is still queued;
+* what has been synced and what is still pending is a list view, not a guess.
+
+`last_successful_sync` only moves once the queue is empty. A cycle that is
+half done leaves the watermark where it was, so no change is ever skipped.
 """
 
 import json
+import time
 
 import frappe
-from frappe.utils import add_to_date, cint, get_datetime, now_datetime
+from frappe.utils import cint, get_datetime, now_datetime
+
+from avanti_reput.sync import queue
 
 QUEUE = "long"
-TIMEOUT = 4 * 60 * 60
+TIMEOUT = 2 * 60 * 60
 INCREMENTAL_JOB_ID = "avanti_reput::sync"
 
 #: Above this share of failures the run is Partial and alert_emails are told.
 PARTIAL_THRESHOLD = 0.05
+
+#: Cycles that own the watermark. On Request work never moves it.
+WATERMARKED = ("Incremental", "Full Rebuild", "Backfill")
 
 
 # ---------------------------------------------------------------------------
 # Enqueueing
 # ---------------------------------------------------------------------------
 def enqueue_incremental_sync(sync_type: str = "Incremental", **kwargs):
-	"""Queue the daily sync. Deduplicated, so two never run at once."""
+	"""Queue a sync. Deduplicated, so two never run at once."""
 	return frappe.enqueue(
 		"avanti_reput.sync.run_sync",
 		queue=QUEUE,
@@ -44,6 +57,11 @@ def enqueue_incremental_sync(sync_type: str = "Incremental", **kwargs):
 
 def enqueue_full_rebuild():
 	return enqueue_incremental_sync(sync_type="Full Rebuild")
+
+
+def enqueue_continue():
+	"""Drain more of the queue without planning new work."""
+	return enqueue_incremental_sync(sync_type="Incremental", continue_only=True)
 
 
 def enqueue_sales_order(sales_order: str):
@@ -62,7 +80,9 @@ def enqueue_sales_order(sales_order: str):
 def backfill(from_date=None):
 	"""One-time backfill, from bench console or the Settings button.
 
-	    bench --site <site> execute avanti_reput.sync.backfill --kwargs "{'from_date': '2025-04-01'}"
+	    bench --site <site> execute avanti_reput.sync.backfill --kwargs "{'from_date': '2026-04-01'}"
+
+	This only plans the work. It is drained in chunks like everything else.
 	"""
 	return enqueue_incremental_sync(sync_type="Backfill", from_date=from_date)
 
@@ -70,15 +90,21 @@ def backfill(from_date=None):
 # ---------------------------------------------------------------------------
 # The run
 # ---------------------------------------------------------------------------
-def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, from_date=None):
+def run_sync(
+	sync_type: str = "Incremental",
+	sales_order: str | None = None,
+	from_date=None,
+	continue_only: bool = False,
+):
 	settings = frappe.get_single("Reput Settings")
-
 	if not cint(settings.enabled):
 		return
 
 	started = now_datetime()
-	watermark_to = started
-	watermark_from = _watermark_from(settings, sync_type, from_date)
+	chunk_size = cint(settings.chunk_size) or 300
+	budget_seconds = (cint(settings.max_run_minutes) or 10) * 60
+	batch_size = cint(settings.sync_batch_size) or 200
+	watermarked = sync_type in WATERMARKED and not sales_order
 
 	log = frappe.get_doc(
 		{
@@ -86,8 +112,6 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 			"sync_type": sync_type,
 			"status": "Running",
 			"started_on": started,
-			"watermark_from": watermark_from,
-			"watermark_to": watermark_to,
 		}
 	).insert(ignore_permissions=True)
 	frappe.db.set_value(
@@ -108,42 +132,74 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 	}
 	errors: list[str] = []
 	status = "Failed"
+	watermark_from = watermark_to = None
 
 	try:
-		so_items = _collect_so_items(settings, sync_type, watermark_from, watermark_to, sales_order)
-		counts["so_items_scanned"] = len(so_items)
-
-		batch_size = cint(settings.sync_batch_size) or 200
-		for start in range(0, len(so_items), batch_size):
-			for so_item in so_items[start : start + batch_size]:
-				# A savepoint per item: one bad line is undone on its own,
-				# instead of taking the rest of its batch down with it.
-				savepoint = f"reput_{frappe.generate_hash(length=8)}"
-				frappe.db.savepoint(savepoint)
-				try:
-					outcome = _build_one(so_item, settings)
-					frappe.db.release_savepoint(savepoint)
-					key = {
-						"created": "records_created",
-						"updated": "records_updated",
-						"unchanged": "records_unchanged",
-						"frozen": "records_frozen",
-					}.get(outcome)
-					if key:
-						counts[key] += 1
-				except Exception as exc:
-					frappe.db.rollback(save_point=savepoint)
-					counts["records_failed"] += 1
-					errors.append(f"{so_item}: {exc}")
-					frappe.log_error(title=f"avanti_reput sync: {so_item}")
-			frappe.db.commit()
-			# Proof of life. A run that dies - a killed worker, a deploy
-			# mid-sync - never reaches its finally block, so this is how the
-			# scheduler tells a dead lock from a slow one.
-			frappe.db.set_value(
-				"Reput Settings", None, "sync_heartbeat_at", now_datetime(), update_modified=False
+		# -- plan ---------------------------------------------------------
+		if not continue_only:
+			watermark_to = started
+			watermark_from = _watermark_from(settings, sync_type, from_date)
+			so_items = _collect_so_items(
+				settings, sync_type, watermark_from, watermark_to, sales_order
 			)
-			frappe.db.commit()
+			queue.plan(so_items, sync_type)
+			if watermarked:
+				frappe.db.set_value(
+					"Reput Settings",
+					None,
+					"pending_watermark_to",
+					watermark_to,
+					update_modified=False,
+				)
+				frappe.db.commit()
+		elif watermarked:
+			watermark_to = settings.pending_watermark_to
+
+		# -- drain one chunk ----------------------------------------------
+		deadline = time.monotonic() + budget_seconds
+		todo = queue.take(chunk_size)
+		done_in_batch = 0
+
+		for so_item in todo:
+			if time.monotonic() > deadline:
+				break
+
+			savepoint = f"reput_{frappe.generate_hash(length=8)}"
+			frappe.db.savepoint(savepoint)
+			try:
+				outcome = _build_one(so_item, settings)
+				frappe.db.release_savepoint(savepoint)
+				queue.mark_done(so_item, outcome)
+				key = {
+					"created": "records_created",
+					"updated": "records_updated",
+					"unchanged": "records_unchanged",
+					"frozen": "records_frozen",
+				}.get(outcome)
+				if key:
+					counts[key] += 1
+			except Exception as exc:
+				frappe.db.rollback(save_point=savepoint)
+				queue.mark_failed(so_item, str(exc))
+				counts["records_failed"] += 1
+				errors.append(f"{so_item}: {exc}")
+				frappe.log_error(title=f"avanti_reput sync: {so_item}")
+
+			counts["so_items_scanned"] += 1
+			done_in_batch += 1
+			if done_in_batch >= batch_size:
+				frappe.db.commit()
+				frappe.db.set_value(
+					"Reput Settings",
+					None,
+					"sync_heartbeat_at",
+					now_datetime(),
+					update_modified=False,
+				)
+				frappe.db.commit()
+				done_in_batch = 0
+
+		frappe.db.commit()
 
 		failed_share = (
 			counts["records_failed"] / counts["so_items_scanned"]
@@ -152,16 +208,14 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 		)
 		status = "Partial" if failed_share > PARTIAL_THRESHOLD else "Success"
 
-		# Failed items are retried next run.
-		retry = [e.split(":", 1)[0] for e in errors]
-		frappe.db.set_value(
-			"Reput Settings", None, "retry_so_items", json.dumps(retry), update_modified=False
-		)
-
-		# Only a run that got to the end moves the watermark.
-		if sync_type in ("Incremental", "Full Rebuild", "Backfill"):
+		# -- close the cycle, but only when the queue is empty -------------
+		pending = queue.pending_count()
+		if pending == 0 and watermarked and watermark_to:
 			frappe.db.set_value(
-				"Reput Settings", None, "last_successful_sync", watermark_to, update_modified=False
+				"Reput Settings",
+				None,
+				{"last_successful_sync": watermark_to, "pending_watermark_to": None},
+				update_modified=False,
 			)
 
 	except Exception as exc:
@@ -171,6 +225,7 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 		frappe.log_error(title="avanti_reput sync failed")
 
 	finally:
+		pending = queue.pending_count()
 		ended = now_datetime()
 		frappe.db.set_value(
 			"Reput Settings",
@@ -183,6 +238,9 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 				"status": status,
 				"ended_on": ended,
 				"duration_s": int((ended - started).total_seconds()),
+				"watermark_from": watermark_from,
+				"watermark_to": watermark_to,
+				"records_pending": pending,
 				"error_details": "\n".join(errors[:500]) or None,
 				**counts,
 			},
@@ -214,16 +272,7 @@ def _collect_so_items(settings, sync_type, watermark_from, watermark_to, sales_o
 	if sync_type in ("Full Rebuild", "Backfill"):
 		return detect.all_in_scope_so_items(settings)
 
-	affected = detect.find_affected_so_items(watermark_from, watermark_to, settings)
-
-	# Anything that failed last time gets another go.
-	retry = settings.retry_so_items
-	if retry:
-		try:
-			affected = list(dict.fromkeys(list(affected) + json.loads(retry)))
-		except ValueError:
-			pass
-	return affected
+	return detect.find_affected_so_items(watermark_from, watermark_to, settings)
 
 
 def _build_one(so_item, settings):

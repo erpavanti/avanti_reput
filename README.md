@@ -21,6 +21,18 @@ writes only to its own doctypes.
 The whole feature is off until `Reput Settings.enabled` is ticked. The daily
 sync additionally needs `sync_enabled`, and runs at `Reput Settings.sync_time`.
 
+#### Chunked, resumable syncing
+
+A run never processes everything it finds. It plans the work into
+**Reput Sync Queue**, then drains that queue `chunk_size` lines at a time
+inside a `max_run_minutes` budget, and stops. The scheduler picks the rest up
+on its next tick, or press **Continue Sync**.
+
+So no job runs for hours and blocks a Frappe Cloud deploy, an interrupted run
+loses only the chunk it was on, and the Sync Queue list view shows exactly
+what is done and what is pending. `last_successful_sync` only moves once the
+queue is empty, so a half-finished cycle never skips a change.
+
 #### The API user
 
 Create `reput.api@avantioverseas.com` as a **System User** and give it the

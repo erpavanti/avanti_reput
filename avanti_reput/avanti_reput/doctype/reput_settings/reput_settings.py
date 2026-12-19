@@ -94,3 +94,61 @@ def clear_stuck_sync():
 	if clear_stale_lock(force=True):
 		return _("Lock released. The next sync can start, and the APIs are serving normally again.")
 	return _("No sync lock is set. Nothing to clear.")
+
+
+@frappe.whitelist()
+def queue_status() -> dict:
+	"""How much work is done and how much is still waiting."""
+	check_manager()
+
+	from avanti_reput.sync import queue
+
+	counts = queue.counts()
+	total = sum(counts.values())
+	return {
+		"pending": counts[queue.PENDING],
+		"done": counts[queue.DONE],
+		"failed": counts[queue.FAILED],
+		"total": total,
+		"percent": round(100.0 * (total - counts[queue.PENDING]) / total, 1) if total else 100.0,
+	}
+
+
+@frappe.whitelist()
+def continue_sync():
+	"""Settings button: drain the next chunk now, without planning new work."""
+	check_manager()
+	if not is_enabled():
+		frappe.throw(_("The RePut integration is disabled. Tick <b>Enabled</b> first."))
+
+	from avanti_reput.sync import enqueue_continue, queue
+
+	pending = queue.pending_count()
+	if not pending:
+		return _("Nothing is pending.")
+
+	enqueue_continue()
+	return _("Queued. {0} lines still to process.").format(pending)
+
+
+@frappe.whitelist()
+def requeue_failed():
+	"""Settings button: put failed lines back in the queue."""
+	check_manager()
+
+	from avanti_reput.sync import queue
+
+	count = queue.requeue_failed()
+	return _("{0} failed lines put back in the queue.").format(count)
+
+
+@frappe.whitelist()
+def clear_queue():
+	"""Settings button: throw the queue away. System Manager only."""
+	if "System Manager" not in frappe.get_roles():
+		frappe.throw(_("Only a System Manager can clear the queue."), frappe.PermissionError)
+
+	from avanti_reput.sync import queue
+
+	count = queue.clear()
+	return _("{0} queue rows removed. Nothing in the registers is touched.").format(count)

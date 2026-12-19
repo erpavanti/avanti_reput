@@ -15,6 +15,11 @@ frappe.ui.form.on("Reput Settings", {
 		}
 
 		frm.add_custom_button(__("Run Self Check"), () => self_check(frm), __("Tools"));
+		frm.add_custom_button(__("Continue Sync"), () => tool(frm, "continue_sync"), __("Tools"));
+		frm.add_custom_button(__("Requeue Failed"), () => tool(frm, "requeue_failed"), __("Tools"));
+		frm.add_custom_button(__("Sync Queue"), () => frappe.set_route("List", "Reput Sync Queue"), __("View"));
+
+		show_queue_progress(frm);
 
 		if (frm.doc.sync_running_since) {
 			frm.add_custom_button(__("Clear Stuck Sync"), () => clear_stuck(frm), __("Tools"));
@@ -111,4 +116,44 @@ function clear_stuck(frm) {
 			});
 		}
 	);
+}
+
+// What is synced and what is still pending, on the form itself.
+function show_queue_progress(frm) {
+	if (!frm.doc.enabled) return;
+	frappe.call({
+		method: "avanti_reput.avanti_reput.doctype.reput_settings.reput_settings.queue_status",
+		callback(r) {
+			const q = r.message;
+			if (!q || !q.total) return;
+
+			const bits = [
+				`${__("Synced")}: <b>${q.done}</b>`,
+				`${__("Pending")}: <b>${q.pending}</b>`,
+			];
+			if (q.failed) bits.push(`${__("Failed")}: <b>${q.failed}</b>`);
+
+			frm.dashboard.add_progress(__("Sync Queue"), [
+				{
+					title: `${q.percent}%`,
+					width: `${q.percent}%`,
+					progress_class: q.failed ? "progress-bar-warning" : "progress-bar-success",
+				},
+			]);
+			frm.dashboard.set_headline_safe(
+				`${bits.join(" &nbsp;·&nbsp; ")} &nbsp;·&nbsp; ${__("of")} ${q.total}`
+			);
+		},
+	});
+}
+
+function tool(frm, method) {
+	frappe.call({
+		method: `avanti_reput.avanti_reput.doctype.reput_settings.reput_settings.${method}`,
+		freeze: true,
+		callback(r) {
+			if (r.message) frappe.msgprint(r.message);
+			frm.reload_doc();
+		},
+	});
 }

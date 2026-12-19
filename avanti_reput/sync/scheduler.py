@@ -2,7 +2,13 @@
 # For license information, please see license.txt
 """The only scheduler entry point, and recovery from a dead sync.
 
-hooks.py calls tick() every 15 minutes. It reads the schedule out of
+hooks.py calls tick() every 15 minutes. It does three things, in order: it
+releases a lock left by a run that died, it drains any work still queued, and
+otherwise it starts the day's run when the time has come.
+
+Draining comes before the daily guard on purpose. A run only ever processes a
+chunk, so a large cycle is finished by successive ticks rather than by one job
+that would run for hours and block a deploy. It reads the schedule out of
 Reput Settings rather than out of hooks.py, so Avanti can move the sync time,
 or stop it altogether, without a deploy.
 
@@ -43,6 +49,18 @@ def tick():
 			# alone so this tick comes back in 15 minutes.
 			return
 		settings = frappe.get_cached_doc("Reput Settings")
+
+	# Work already planned comes first. Draining the queue is not the daily
+	# run, so it is not bound by the once-a-day guard: it carries on every
+	# 15 minutes until nothing is pending.
+	from avanti_reput.sync import queue
+
+	if queue.pending_count():
+		if cint(settings.auto_continue):
+			from avanti_reput.sync import enqueue_continue
+
+			enqueue_continue()
+		return
 
 	today = getdate()
 	if settings.last_scheduled_run_date and getdate(settings.last_scheduled_run_date) >= today:

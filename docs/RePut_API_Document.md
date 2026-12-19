@@ -60,6 +60,39 @@ call.
 Paging is **keyset**, on `(updated_at, name)`. Rows that share a timestamp are
 never skipped and never repeated.
 
+### Your first pull is a loop, not one call
+
+There are roughly **18,000 order lines** on Avanti live. You will never
+receive them in one response, and you should not try to.
+
+```
+cursor = null
+since  = null
+while true:
+    response = call(cursor ? {cursor} : {since, page_size})
+    process(response.data)          # commit before asking for the next page
+    if not response.has_more: break
+    cursor = response.next_cursor
+save(response.next_since)           # only after the loop ends
+```
+
+Suggested page sizes for the first load:
+
+| | page_size | Rough number of calls |
+|---|---|---|
+| API 1 | 200 | ~90 |
+| API 2 | 25–50 | ~400–700 |
+
+API 2 records carry every material, process, month of production, supplier and
+dispatch line, so they are large. Start at 25 and raise it only once you know
+how your side copes.
+
+Pace yourself: the rate limit is 120 calls a minute, and there is no need to
+finish the first load in one sitting. Stop whenever you like and resume with
+the last `next_cursor` you were given — it stays valid, and the high-water
+mark travels inside it, so a pull spread over hours still returns a consistent
+set.
+
 ### Recovery
 
 Calls are read-only and idempotent. They never change what the next call
@@ -287,6 +320,7 @@ new.
 
 | | |
 |---|---|
+| First load | page through with `next_cursor` until `has_more` is false; see §2 |
 | API 1 | once a day, about 04:00 IST, with its own saved `next_since` |
 | API 2 Mode A | once a day, after API 1, with its **own separate** saved `next_since` |
 | API 2 Mode B | ad-hoc look-ups only |

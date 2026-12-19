@@ -18,7 +18,11 @@
   "sync_time",
   "cb_scheduler",
   "last_scheduled_run_date",
+  "pending_watermark_to",
   "sync_batch_size",
+  "chunk_size",
+  "max_run_minutes",
+  "auto_continue",
   "sb_scope",
   "backfill_from_date",
   "only_open_orders",
@@ -38,9 +42,7 @@
   "sb_actions",
   "sync_now",
   "cb_actions",
-  "full_rebuild",
-  "sb_internal",
-  "retry_so_items"
+  "full_rebuild"
  ],
  "fields": [
   {
@@ -113,11 +115,39 @@
    "read_only": 1
   },
   {
+   "description": "The cut-off of the drain cycle in progress. last_successful_sync only moves here once the queue is empty, so an interrupted cycle never loses a change.",
+   "fieldname": "pending_watermark_to",
+   "fieldtype": "Datetime",
+   "label": "Pending Watermark To",
+   "read_only": 1
+  },
+  {
    "default": "200",
    "description": "Commit every N records.",
    "fieldname": "sync_batch_size",
    "fieldtype": "Int",
    "label": "Sync Batch Size"
+  },
+  {
+   "default": "300",
+   "description": "Most Sales Order lines one run will process before it stops and leaves the rest queued. Keeps any single job short enough not to block a deploy.",
+   "fieldname": "chunk_size",
+   "fieldtype": "Int",
+   "label": "Chunk Size"
+  },
+  {
+   "default": "10",
+   "description": "Wall-clock budget for one run. It finishes the line it is on, then stops, whatever the chunk size says.",
+   "fieldname": "max_run_minutes",
+   "fieldtype": "Int",
+   "label": "Max Run Minutes"
+  },
+  {
+   "default": "1",
+   "description": "Let the scheduler keep draining the queue every 15 minutes until nothing is pending. Untick to drain it only when you press Continue Sync.",
+   "fieldname": "auto_continue",
+   "fieldtype": "Check",
+   "label": "Auto Continue"
   },
   {
    "fieldname": "sb_scope",
@@ -232,19 +262,6 @@
    "fieldname": "full_rebuild",
    "fieldtype": "Button",
    "label": "Full Rebuild"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "sb_internal",
-   "fieldtype": "Section Break",
-   "label": "Internal"
-  },
-  {
-   "description": "SO Items that failed in the last run. Retried on the next run.",
-   "fieldname": "retry_so_items",
-   "fieldtype": "Long Text",
-   "label": "Retry SO Items",
-   "read_only": 1
   }
  ],
  "in_create": 0,
