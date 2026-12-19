@@ -9,7 +9,19 @@ from frappe import _
 from frappe.model.document import Document
 
 
-class ReputApiLog(Document):
+class ReputAPILog(Document):
+	"""Controller for "Reput API Log".
+
+	The class name has to be the doctype name with the spaces taken out,
+	exactly - frappe/model/base_document.py does
+	`doctype.replace(" ", "").replace("-", "")` and getattr()s that off the
+	module. "ReputApiLog" is not "ReputAPILog", and the difference is not
+	cosmetic: when the lookup fails Frappe raises ImportError, and
+	remove_orphan_doctypes() deletes every DocType whose controller raises
+	ImportError. This doctype was being created on each migrate and deleted
+	again moments later, which is why no API call could ever be logged.
+	"""
+
 	pass
 
 
