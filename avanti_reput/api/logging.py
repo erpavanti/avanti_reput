@@ -167,7 +167,9 @@ class ApiCall:
 			_store_body(log.name, self.request_id, body)
 
 		if self.records:
-			write_share_logs(self.request_id, self.endpoint, self.record_doctype, self.records)
+			# The share log's request_id is a Link to this row, so it carries
+			# the log's name. The uuid we gave RePut is on the log itself.
+			write_share_logs(log.name, self.endpoint, self.record_doctype, self.records)
 
 		frappe.local.reput_api_logged = True
 		frappe.db.commit()
@@ -192,7 +194,7 @@ def _store_body(log_name: str, request_id: str, body: str):
 		frappe.log_error(title="avanti_reput: could not store response body")
 
 
-def write_share_logs(request_id, endpoint, record_doctype, records):
+def write_share_logs(api_log_name, endpoint, record_doctype, records):
 	"""One Share Log row per record sent, and the share bookkeeping on it.
 
 	Bookkeeping never affects what the next call returns (plan.md section 6.0):
@@ -207,7 +209,7 @@ def write_share_logs(request_id, endpoint, record_doctype, records):
 	values = [
 		(
 			frappe.generate_hash(length=12), now, now, "Administrator", "Administrator", 0, 0,
-			now, request_id, endpoint, r.get("change_type"), record_doctype,
+			now, api_log_name, endpoint, r.get("change_type"), record_doctype,
 			r.get("record_id"), r.get("updated_at"), r.get("_data_hash"),
 			r.get("avt_code"), r.get("_sales_order"), r.get("_so_item"),
 		)

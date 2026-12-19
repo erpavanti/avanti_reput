@@ -6,11 +6,9 @@ frappe.ui.form.on("Reput API Log", {
 		if (frm.doc.response_file || frm.doc.response_body) {
 			frm.add_custom_button(__("View Response"), () => view_response(frm));
 		}
-		if (frm.doc.request_id) {
-			frm.add_custom_button(__("Share Log"), () => {
-				frappe.set_route("List", "Reput Share Log", { request_id: frm.doc.request_id });
-			});
-		}
+		frm.add_custom_button(__("Share Log"), () => {
+			frappe.set_route("List", "Reput Share Log", { request_id: frm.doc.name });
+		});
 	},
 });
 

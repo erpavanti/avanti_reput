@@ -111,8 +111,13 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 		batch_size = cint(settings.sync_batch_size) or 200
 		for start in range(0, len(so_items), batch_size):
 			for so_item in so_items[start : start + batch_size]:
+				# A savepoint per item: one bad line is undone on its own,
+				# instead of taking the rest of its batch down with it.
+				savepoint = f"reput_{frappe.generate_hash(length=8)}"
+				frappe.db.savepoint(savepoint)
 				try:
 					outcome = _build_one(so_item, settings)
+					frappe.db.release_savepoint(savepoint)
 					key = {
 						"created": "records_created",
 						"updated": "records_updated",
@@ -122,7 +127,7 @@ def run_sync(sync_type: str = "Incremental", sales_order: str | None = None, fro
 					if key:
 						counts[key] += 1
 				except Exception as exc:
-					frappe.db.rollback()
+					frappe.db.rollback(save_point=savepoint)
 					counts["records_failed"] += 1
 					errors.append(f"{so_item}: {exc}")
 					frappe.log_error(title=f"avanti_reput sync: {so_item}")
