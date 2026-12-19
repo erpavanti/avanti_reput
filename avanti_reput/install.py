@@ -4,25 +4,23 @@
 
 Everything here is safe to run again, and the patch in
 avanti_reput.patches.v1_0.fix_roles_and_sync_time runs the same functions, so
-a site that was installed before these fixes gets them on the next migrate.
+a site installed before these fixes gets them on the next migrate.
 """
 
 import frappe
+from frappe.utils import get_time
 
-#: desk_access 0 for the API role: the RePut user is an integration account and
-#: must not be able to open the desk (plan.md section 7).
-ROLES = (
-	{
-		"name": "Reput API",
-		"desk_access": 0,
-		"description": "The RePut API user. Read-only on the two register doctypes, nothing else.",
-	},
-	{
-		"name": "Reput Integration Manager",
-		"desk_access": 1,
-		"description": "Auriga / Avanti admins. Settings, logs and the sync buttons.",
-	},
-)
+#: The two roles the integration needs. Frappe usually creates them itself
+#: while the doctypes are synced, because they are named in the doctype
+#: permissions; this is only for the case where it has not.
+#:
+#: desk_access is deliberately left at Frappe's default of 1. plan.md section 7
+#: asks for a System User with no desk login, and that is a property of the
+#: user, not of the role: Role.on_update turns every holder of a role into a
+#: Website User the moment desk_access goes to 0, which is the opposite of
+#: what the plan asks for. The RePut user is kept out of the desk by never
+#: giving it a password - it authenticates with an API key and secret.
+ROLE_NAMES = ("Reput API", "Reput Integration Manager")
 
 # (updated_at, name) keyset paging, per plan.md section 6.0.
 INDEXES = (
@@ -41,34 +39,11 @@ def after_install():
 
 
 def create_roles():
-	"""Create the two roles, or correct them if they already exist.
-
-	Frappe auto-creates any role named in a DocType's permissions while the
-	doctypes are being synced, which happens before after_install runs. Those
-	auto-created roles come with desk_access on, so this has to correct them
-	rather than skip them.
-	"""
-	for role in ROLES:
-		if frappe.db.exists("Role", role["name"]):
-			existing = frappe.get_doc("Role", role["name"])
-			if (
-				existing.desk_access == role["desk_access"]
-				and existing.description == role["description"]
-			):
-				continue
-			existing.desk_access = role["desk_access"]
-			existing.description = role["description"]
-			existing.save(ignore_permissions=True)
+	for name in ROLE_NAMES:
+		if frappe.db.exists("Role", name):
 			continue
-
 		frappe.get_doc(
-			{
-				"doctype": "Role",
-				"role_name": role["name"],
-				"desk_access": role["desk_access"],
-				"is_custom": 1,
-				"description": role["description"],
-			}
+			{"doctype": "Role", "role_name": name, "is_custom": 1}
 		).insert(ignore_permissions=True)
 
 
@@ -92,9 +67,7 @@ def set_default_sync_time():
 	settings = frappe.get_single("Reput Settings")
 	if settings.enabled or settings.last_scheduled_run_date or settings.last_successful_sync:
 		return
-	if frappe.utils.get_time(settings.sync_time or "00:00:00") == frappe.utils.get_time(
-		DEFAULT_SYNC_TIME
-	):
+	if get_time(settings.sync_time or "00:00:00") == get_time(DEFAULT_SYNC_TIME):
 		return
 
 	frappe.db.set_value(

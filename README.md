@@ -21,6 +21,16 @@ writes only to its own doctypes.
 The whole feature is off until `Reput Settings.enabled` is ticked. The daily
 sync additionally needs `sync_enabled`, and runs at `Reput Settings.sync_time`.
 
+#### The API user
+
+Create `reput.api@avantioverseas.com` as a **System User** and give it the
+`Reput API` role and nothing else. Keep it out of the desk by never setting a
+password: it authenticates with an API key and secret.
+
+Do not turn off `desk_access` on the role to achieve that. Frappe's
+`Role.on_update` turns every holder of a role into a Website User as soon as
+`desk_access` is 0, which is the opposite of what plan.md section 7 asks for.
+
 #### Self check
 
 Frappe Cloud gives no bench shell, so `bench run-tests --app avanti_reput` is
