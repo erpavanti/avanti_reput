@@ -1,0 +1,70 @@
+{
+ "actions": [],
+ "allow_copy": 1,
+ "allow_rename": 0,
+ "creation": "2026-12-19 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sequence",
+  "operation",
+  "workstation",
+  "time_in_mins",
+  "bom_no"
+ ],
+ "fields": [
+  {
+   "columns": 1,
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Sequence"
+  },
+  {
+   "columns": 3,
+   "fieldname": "operation",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Operation"
+  },
+  {
+   "columns": 3,
+   "fieldname": "workstation",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Workstation"
+  },
+  {
+   "columns": 2,
+   "fieldname": "time_in_mins",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Time (mins)",
+   "precision": "4"
+  },
+  {
+   "fieldname": "bom_no",
+   "fieldtype": "Data",
+   "label": "BOM"
+  }
+ ],
+ "in_create": 0,
+ "index_web_pages_for_search": 0,
+ "is_virtual": 0,
+ "issingle": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-19 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Avanti Reput",
+ "name": "Reput Style Process",
+ "naming_rule": "",
+ "owner": "Administrator",
+ "permissions": [],
+ "quick_entry": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

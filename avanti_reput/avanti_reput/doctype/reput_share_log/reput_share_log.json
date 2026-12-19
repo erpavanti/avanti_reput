@@ -1,0 +1,170 @@
+{
+ "actions": [],
+ "allow_copy": 0,
+ "allow_rename": 0,
+ "autoname": "format:RSL-{YYYY}-{MM}-{######}",
+ "creation": "2026-12-19 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "shared_on",
+  "request_id",
+  "endpoint",
+  "change_type_sent",
+  "cb_1",
+  "record_doctype",
+  "record_name",
+  "record_updated_at",
+  "data_hash",
+  "sb_keys",
+  "avt_code",
+  "cb_2",
+  "sales_order",
+  "so_item"
+ ],
+ "fields": [
+  {
+   "fieldname": "shared_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Shared On",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "request_id",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "API Log",
+   "options": "Reput API Log",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "endpoint",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Endpoint",
+   "options": "\nget_changed_orders\nget_changed_style_details",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "change_type_sent",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Change Type Sent",
+   "options": "\nnew\nupdated\ncancelled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "record_doctype",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Record DocType",
+   "options": "\nReput Order Register\nReput Style Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "record_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Record",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "record_updated_at",
+   "fieldtype": "Datetime",
+   "label": "Record updated_at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "data_hash",
+   "fieldtype": "Data",
+   "label": "Data Hash",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_keys",
+   "fieldtype": "Section Break",
+   "label": "Keys"
+  },
+  {
+   "fieldname": "avt_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "AVT Code",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "cb_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Data",
+   "label": "Sales Order",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "so_item",
+   "fieldtype": "Data",
+   "label": "SO Item",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "is_virtual": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-19 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Avanti Reput",
+ "name": "Reput Share Log",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Reput Integration Manager",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 0
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "shared_on",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

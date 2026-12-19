@@ -1,0 +1,380 @@
+{
+ "actions": [],
+ "allow_copy": 0,
+ "allow_rename": 0,
+ "autoname": "format:RAL-{YYYY}-{MM}-{#####}",
+ "creation": "2026-12-19 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_call",
+  "request_id",
+  "called_at",
+  "responded_at",
+  "duration_ms",
+  "cb_call",
+  "endpoint",
+  "api_mode",
+  "http_method",
+  "sb_caller",
+  "api_user",
+  "api_key_masked",
+  "cb_caller",
+  "remote_ip",
+  "user_agent",
+  "sb_request",
+  "request_params",
+  "since_param",
+  "cursor_param",
+  "cb_request",
+  "avt_code_param",
+  "sales_order_param",
+  "page_size",
+  "sb_response",
+  "http_status",
+  "success",
+  "error_code",
+  "error_message",
+  "records_returned",
+  "cb_response",
+  "high_water_mark",
+  "next_since",
+  "next_cursor",
+  "has_more",
+  "sb_body",
+  "response_hash",
+  "response_size_kb",
+  "response_file",
+  "cb_body",
+  "view_response",
+  "returned_record_ids",
+  "response_body",
+  "sb_error",
+  "traceback"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_call",
+   "fieldtype": "Section Break",
+   "label": "Call"
+  },
+  {
+   "fieldname": "request_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Request ID",
+   "read_only": 1,
+   "search_index": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "called_at",
+   "fieldtype": "Datetime",
+   "in_standard_filter": 1,
+   "label": "Called At",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "responded_at",
+   "fieldtype": "Datetime",
+   "label": "Responded At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duration_ms",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Duration (ms)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_call",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "endpoint",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Endpoint",
+   "options": "\nget_changed_orders\nget_changed_style_details",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "api_mode",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "API Mode",
+   "options": "\nchanged_since\ncursor_page\navt_lookup",
+   "read_only": 1
+  },
+  {
+   "fieldname": "http_method",
+   "fieldtype": "Data",
+   "label": "HTTP Method",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_caller",
+   "fieldtype": "Section Break",
+   "label": "Caller"
+  },
+  {
+   "fieldname": "api_user",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "API User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "api_key_masked",
+   "fieldtype": "Data",
+   "label": "API Key (masked)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_caller",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "remote_ip",
+   "fieldtype": "Data",
+   "label": "Remote IP",
+   "read_only": 1
+  },
+  {
+   "fieldname": "user_agent",
+   "fieldtype": "Small Text",
+   "label": "User Agent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_request",
+   "fieldtype": "Section Break",
+   "label": "Request"
+  },
+  {
+   "description": "Full query string / body as received. Authorization header and secrets stripped.",
+   "fieldname": "request_params",
+   "fieldtype": "Code",
+   "label": "Request Params",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "since_param",
+   "fieldtype": "Datetime",
+   "label": "since",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cursor_param",
+   "fieldtype": "Small Text",
+   "label": "cursor",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_request",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "avt_code_param",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "avt_code",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sales_order_param",
+   "fieldtype": "Data",
+   "label": "sales_order",
+   "read_only": 1
+  },
+  {
+   "fieldname": "page_size",
+   "fieldtype": "Int",
+   "label": "page_size",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_response",
+   "fieldtype": "Section Break",
+   "label": "Response"
+  },
+  {
+   "fieldname": "http_status",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "HTTP Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "success",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Success",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error_code",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Error Code",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "error_message",
+   "fieldtype": "Small Text",
+   "label": "Error Message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "records_returned",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Records Returned",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_response",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "high_water_mark",
+   "fieldtype": "Datetime",
+   "label": "High Water Mark",
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_since",
+   "fieldtype": "Datetime",
+   "label": "next_since",
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_cursor",
+   "fieldtype": "Small Text",
+   "label": "next_cursor",
+   "read_only": 1
+  },
+  {
+   "fieldname": "has_more",
+   "fieldtype": "Check",
+   "label": "has_more",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_body",
+   "fieldtype": "Section Break",
+   "label": "Body"
+  },
+  {
+   "description": "sha256 of the exact response body sent.",
+   "fieldname": "response_hash",
+   "fieldtype": "Data",
+   "label": "Response Hash",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response_size_kb",
+   "fieldtype": "Float",
+   "label": "Response Size (KB)",
+   "precision": "3",
+   "read_only": 1
+  },
+  {
+   "description": "The exact JSON response, gzipped, as a private file.",
+   "fieldname": "response_file",
+   "fieldtype": "Attach",
+   "label": "Response File",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_body",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "view_response",
+   "fieldtype": "Button",
+   "label": "View Response"
+  },
+  {
+   "fieldname": "returned_record_ids",
+   "fieldtype": "Code",
+   "label": "Returned Record IDs",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "description": "Kept inline only for responses under 64 KB.",
+   "fieldname": "response_body",
+   "fieldtype": "Long Text",
+   "label": "Response Body (inline)",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:!doc.success",
+   "fieldname": "sb_error",
+   "fieldtype": "Section Break",
+   "label": "Error"
+  },
+  {
+   "description": "Never sent to RePut.",
+   "fieldname": "traceback",
+   "fieldtype": "Long Text",
+   "label": "Traceback",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "is_virtual": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-19 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Avanti Reput",
+ "name": "Reput API Log",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Reput Integration Manager",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 0
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "called_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

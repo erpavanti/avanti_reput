@@ -1,0 +1,112 @@
+{
+ "actions": [],
+ "allow_copy": 1,
+ "allow_rename": 0,
+ "creation": "2026-12-19 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "item_name",
+  "item_group",
+  "material_category",
+  "sub_category",
+  "qty_per_piece",
+  "uom",
+  "composition_text",
+  "gsm_min",
+  "gsm_max",
+  "description"
+ ],
+ "fields": [
+  {
+   "columns": 2,
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item Code",
+   "options": "Item"
+  },
+  {
+   "columns": 3,
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Item Name"
+  },
+  {
+   "fieldname": "item_group",
+   "fieldtype": "Data",
+   "label": "Item Group"
+  },
+  {
+   "columns": 1,
+   "fieldname": "material_category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Category",
+   "options": "Fabric\nFiber\nFoam\nYarn\nTrim\nPacking\nConsumable\nOther"
+  },
+  {
+   "fieldname": "sub_category",
+   "fieldtype": "Data",
+   "label": "Sub Category"
+  },
+  {
+   "columns": 2,
+   "fieldname": "qty_per_piece",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Qty Per Piece",
+   "precision": "9"
+  },
+  {
+   "columns": 1,
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "UOM"
+  },
+  {
+   "fieldname": "composition_text",
+   "fieldtype": "Data",
+   "label": "Composition"
+  },
+  {
+   "fieldname": "gsm_min",
+   "fieldtype": "Float",
+   "label": "GSM Min",
+   "precision": "2"
+  },
+  {
+   "fieldname": "gsm_max",
+   "fieldtype": "Float",
+   "label": "GSM Max",
+   "precision": "2"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "in_create": 0,
+ "index_web_pages_for_search": 0,
+ "is_virtual": 0,
+ "issingle": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-19 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Avanti Reput",
+ "name": "Reput Style Material",
+ "naming_rule": "",
+ "owner": "Administrator",
+ "permissions": [],
+ "quick_entry": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

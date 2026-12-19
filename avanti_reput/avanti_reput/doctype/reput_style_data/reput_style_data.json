@@ -1,0 +1,599 @@
+{
+ "actions": [],
+ "allow_copy": 0,
+ "allow_rename": 0,
+ "autoname": "RSD-.#####",
+ "creation": "2026-12-19 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_key",
+  "avt_code",
+  "item_code",
+  "item_name",
+  "cb_key",
+  "sales_order",
+  "so_item",
+  "buyer_po_no",
+  "customer",
+  "sb_product",
+  "item_group",
+  "product_division",
+  "description",
+  "image_url",
+  "cb_product",
+  "hsn_code",
+  "country_of_origin",
+  "type_of_packing",
+  "master_carton_qty",
+  "inner_carton_qty",
+  "no_of_cartons",
+  "sb_order",
+  "order_qty",
+  "uom",
+  "cb_order",
+  "delivery_date",
+  "sb_manufacturer",
+  "manufacturer_legal_name",
+  "manufacturer_country",
+  "site_location",
+  "cb_manufacturer",
+  "plant_addresses",
+  "sb_manufacturing",
+  "bom_no",
+  "bom_source",
+  "wo_qty",
+  "produced_qty",
+  "cb_manufacturing",
+  "manufacturing_start",
+  "manufacturing_end",
+  "production_status",
+  "sb_delivery",
+  "delivered_qty",
+  "cb_delivery",
+  "last_delivery_date",
+  "sb_materials",
+  "materials",
+  "sb_processes",
+  "processes",
+  "sb_production",
+  "production",
+  "sb_issues",
+  "material_issues",
+  "sb_suppliers",
+  "suppliers",
+  "sb_dispatch",
+  "dispatch",
+  "sb_state",
+  "record_status",
+  "updated_at",
+  "cb_state",
+  "data_as_of",
+  "data_hash",
+  "sb_share",
+  "first_shared_on",
+  "last_shared_on",
+  "cb_share",
+  "last_shared_updated_at",
+  "share_count",
+  "share_state"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_key",
+   "fieldtype": "Section Break",
+   "label": "Key"
+  },
+  {
+   "description": "DP-010",
+   "fieldname": "avt_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "AVT Code",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item Code",
+   "options": "Item",
+   "read_only": 1
+  },
+  {
+   "description": "DP-022",
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_key",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Sales Order",
+   "options": "Sales Order",
+   "read_only": 1
+  },
+  {
+   "fieldname": "so_item",
+   "fieldtype": "Data",
+   "label": "SO Item",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1,
+   "unique": 1
+  },
+  {
+   "description": "DP-023",
+   "fieldname": "buyer_po_no",
+   "fieldtype": "Data",
+   "label": "Buyer PO No",
+   "read_only": 1
+  },
+  {
+   "description": "DP-017",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_product",
+   "fieldtype": "Section Break",
+   "label": "Product"
+  },
+  {
+   "description": "DP-008/011",
+   "fieldname": "item_group",
+   "fieldtype": "Link",
+   "label": "Item Group",
+   "options": "Item Group",
+   "read_only": 1
+  },
+  {
+   "description": "DP-009",
+   "fieldname": "product_division",
+   "fieldtype": "Data",
+   "label": "Product Division",
+   "read_only": 1
+  },
+  {
+   "description": "DP-013",
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "Description",
+   "read_only": 1
+  },
+  {
+   "description": "DP-012",
+   "fieldname": "image_url",
+   "fieldtype": "Data",
+   "label": "Image URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_product",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hsn_code",
+   "fieldtype": "Data",
+   "label": "HSN Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "country_of_origin",
+   "fieldtype": "Data",
+   "label": "Country of Origin",
+   "read_only": 1
+  },
+  {
+   "description": "DP-081",
+   "fieldname": "type_of_packing",
+   "fieldtype": "Data",
+   "label": "Type of Packing",
+   "read_only": 1
+  },
+  {
+   "description": "DP-082",
+   "fieldname": "master_carton_qty",
+   "fieldtype": "Float",
+   "label": "Master Carton Qty",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "description": "DP-082",
+   "fieldname": "inner_carton_qty",
+   "fieldtype": "Float",
+   "label": "Inner Carton Qty",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "description": "DP-111",
+   "fieldname": "no_of_cartons",
+   "fieldtype": "Float",
+   "label": "No of Cartons",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_order",
+   "fieldtype": "Section Break",
+   "label": "Order"
+  },
+  {
+   "description": "DP-024/075",
+   "fieldname": "order_qty",
+   "fieldtype": "Float",
+   "label": "Order Qty",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_order",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "delivery_date",
+   "fieldtype": "Date",
+   "label": "Delivery Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_manufacturer",
+   "fieldtype": "Section Break",
+   "label": "Manufacturer"
+  },
+  {
+   "description": "DP-021",
+   "fieldname": "manufacturer_legal_name",
+   "fieldtype": "Data",
+   "label": "Legal Name",
+   "read_only": 1
+  },
+  {
+   "description": "DP-005/176",
+   "fieldname": "manufacturer_country",
+   "fieldtype": "Data",
+   "label": "Country",
+   "read_only": 1
+  },
+  {
+   "description": "DP-027",
+   "fieldname": "site_location",
+   "fieldtype": "Data",
+   "label": "Site Location",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_manufacturer",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "DP-002/004/197. JSON list of company addresses.",
+   "fieldname": "plant_addresses",
+   "fieldtype": "Long Text",
+   "label": "Plant Addresses (JSON)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_manufacturing",
+   "fieldtype": "Section Break",
+   "label": "Manufacturing"
+  },
+  {
+   "fieldname": "bom_no",
+   "fieldtype": "Link",
+   "label": "BOM",
+   "options": "BOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bom_source",
+   "fieldtype": "Select",
+   "label": "BOM Source",
+   "options": "\nWork Order\nDefault BOM",
+   "read_only": 1
+  },
+  {
+   "description": "DP-073/075",
+   "fieldname": "wo_qty",
+   "fieldtype": "Float",
+   "label": "WO Qty",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "description": "DP-033/034",
+   "fieldname": "produced_qty",
+   "fieldtype": "Float",
+   "label": "Produced Qty",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_manufacturing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "DP-025",
+   "fieldname": "manufacturing_start",
+   "fieldtype": "Date",
+   "label": "Manufacturing Start",
+   "read_only": 1
+  },
+  {
+   "description": "DP-025",
+   "fieldname": "manufacturing_end",
+   "fieldtype": "Date",
+   "label": "Manufacturing End",
+   "read_only": 1
+  },
+  {
+   "fieldname": "production_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Production Status",
+   "options": "\nNot Started\nIn Progress\nCompleted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_delivery",
+   "fieldtype": "Section Break",
+   "label": "Delivery"
+  },
+  {
+   "description": "DP-146/147",
+   "fieldname": "delivered_qty",
+   "fieldtype": "Float",
+   "label": "Delivered Qty",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_delivery",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_delivery_date",
+   "fieldtype": "Date",
+   "label": "Last Delivery Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_materials",
+   "fieldtype": "Section Break",
+   "label": "Materials per Piece"
+  },
+  {
+   "fieldname": "materials",
+   "fieldtype": "Table",
+   "label": "Materials",
+   "options": "Reput Style Material",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_processes",
+   "fieldtype": "Section Break",
+   "label": "Processes"
+  },
+  {
+   "fieldname": "processes",
+   "fieldtype": "Table",
+   "label": "Processes",
+   "options": "Reput Style Process",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_production",
+   "fieldtype": "Section Break",
+   "label": "Production by Month"
+  },
+  {
+   "fieldname": "production",
+   "fieldtype": "Table",
+   "label": "Production",
+   "options": "Reput Style Production",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_issues",
+   "fieldtype": "Section Break",
+   "label": "Material Issues by Month"
+  },
+  {
+   "fieldname": "material_issues",
+   "fieldtype": "Table",
+   "label": "Material Issues",
+   "options": "Reput Style Material Issue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_suppliers",
+   "fieldtype": "Section Break",
+   "label": "Suppliers"
+  },
+  {
+   "fieldname": "suppliers",
+   "fieldtype": "Table",
+   "label": "Suppliers",
+   "options": "Reput Style Supplier",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_dispatch",
+   "fieldtype": "Section Break",
+   "label": "Dispatch"
+  },
+  {
+   "fieldname": "dispatch",
+   "fieldtype": "Table",
+   "label": "Dispatch",
+   "options": "Reput Style Dispatch",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_state",
+   "fieldtype": "Section Break",
+   "label": "State"
+  },
+  {
+   "default": "Active",
+   "fieldname": "record_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Record Status",
+   "options": "Active\nCancelled\nFrozen",
+   "read_only": 1
+  },
+  {
+   "description": "Moves only when data_hash changes, or on create / cancel. API 2 filters on this.",
+   "fieldname": "updated_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Updated At",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "cb_state",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Last successful build. Moves on every build, even when nothing changed. Not used for filtering.",
+   "fieldname": "data_as_of",
+   "fieldtype": "Datetime",
+   "label": "Data As Of",
+   "read_only": 1
+  },
+  {
+   "fieldname": "data_hash",
+   "fieldtype": "Data",
+   "label": "Data Hash",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sb_share",
+   "fieldtype": "Section Break",
+   "label": "Sharing"
+  },
+  {
+   "fieldname": "first_shared_on",
+   "fieldtype": "Datetime",
+   "label": "First Shared On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_shared_on",
+   "fieldtype": "Datetime",
+   "label": "Last Shared On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_share",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The updated_at value RePut last received for this record.",
+   "fieldname": "last_shared_updated_at",
+   "fieldtype": "Datetime",
+   "label": "Last Shared updated_at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_count",
+   "fieldtype": "Int",
+   "label": "Share Count",
+   "read_only": 1
+  },
+  {
+   "default": "Not Shared",
+   "fieldname": "share_state",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Share State",
+   "options": "Not Shared\nShared\nChanged After Share",
+   "read_only": 1
+  }
+ ],
+ "in_create": 0,
+ "index_web_pages_for_search": 0,
+ "is_virtual": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [
+  {
+   "group": "Sharing",
+   "link_doctype": "Reput Share Log",
+   "link_fieldname": "record_name"
+  }
+ ],
+ "modified": "2026-12-19 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Avanti Reput",
+ "name": "Reput Style Data",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Reput API",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Reput Integration Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "updated_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

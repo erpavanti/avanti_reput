@@ -1,0 +1,324 @@
+{
+ "actions": [],
+ "allow_copy": 0,
+ "allow_rename": 0,
+ "autoname": "ROR-.#####",
+ "creation": "2026-12-19 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_order",
+  "sales_order",
+  "so_item",
+  "so_date",
+  "delivery_date",
+  "cb_order",
+  "customer",
+  "customer_name",
+  "buyer_po_no",
+  "buyer_po_date",
+  "sb_item",
+  "avt_code",
+  "item_code",
+  "item_name",
+  "customer_item_code",
+  "cb_item",
+  "qty",
+  "uom",
+  "site_location",
+  "style_data",
+  "sb_state",
+  "record_status",
+  "updated_at",
+  "cb_state",
+  "data_hash",
+  "sb_share",
+  "first_shared_on",
+  "last_shared_on",
+  "cb_share",
+  "last_shared_updated_at",
+  "share_count",
+  "share_state"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_order",
+   "fieldtype": "Section Break",
+   "label": "Order"
+  },
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Sales Order",
+   "options": "Sales Order",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Sales Order Item.name. The unique key of this register.",
+   "fieldname": "so_item",
+   "fieldtype": "Data",
+   "label": "SO Item",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "so_date",
+   "fieldtype": "Date",
+   "label": "SO Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivery_date",
+   "fieldtype": "Date",
+   "label": "Delivery Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_order",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name",
+   "read_only": 1
+  },
+  {
+   "description": "DP-023. Sales Order.po_no, the buyer's own PO number.",
+   "fieldname": "buyer_po_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Buyer PO No",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "buyer_po_date",
+   "fieldtype": "Date",
+   "label": "Buyer PO Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_item",
+   "fieldtype": "Section Break",
+   "label": "Item"
+  },
+  {
+   "description": "DP-010. Produced by get_avt_code(), driven by Reput Settings.avt_code_source.",
+   "fieldname": "avt_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "AVT Code",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item Code",
+   "options": "Item",
+   "read_only": 1
+  },
+  {
+   "description": "DP-022",
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "read_only": 1
+  },
+  {
+   "description": "DP-010",
+   "fieldname": "customer_item_code",
+   "fieldtype": "Data",
+   "label": "Customer Item Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_item",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "DP-024",
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "UOM",
+   "read_only": 1
+  },
+  {
+   "description": "DP-027",
+   "fieldname": "site_location",
+   "fieldtype": "Data",
+   "label": "Site Location",
+   "read_only": 1
+  },
+  {
+   "fieldname": "style_data",
+   "fieldtype": "Link",
+   "label": "Style Data",
+   "options": "Reput Style Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_state",
+   "fieldtype": "Section Break",
+   "label": "State"
+  },
+  {
+   "default": "Active",
+   "fieldname": "record_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Record Status",
+   "options": "Active\nCancelled\nFrozen",
+   "read_only": 1
+  },
+  {
+   "description": "Moves only when data_hash changes, or on create / cancel. API 1 filters on this.",
+   "fieldname": "updated_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Updated At",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "cb_state",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "sha256 of the API-1 payload for this row.",
+   "fieldname": "data_hash",
+   "fieldtype": "Data",
+   "label": "Data Hash",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sb_share",
+   "fieldtype": "Section Break",
+   "label": "Sharing"
+  },
+  {
+   "fieldname": "first_shared_on",
+   "fieldtype": "Datetime",
+   "label": "First Shared On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_shared_on",
+   "fieldtype": "Datetime",
+   "label": "Last Shared On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_share",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The updated_at value RePut last received for this record.",
+   "fieldname": "last_shared_updated_at",
+   "fieldtype": "Datetime",
+   "label": "Last Shared updated_at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_count",
+   "fieldtype": "Int",
+   "label": "Share Count",
+   "read_only": 1
+  },
+  {
+   "default": "Not Shared",
+   "fieldname": "share_state",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Share State",
+   "options": "Not Shared\nShared\nChanged After Share",
+   "read_only": 1
+  }
+ ],
+ "in_create": 0,
+ "index_web_pages_for_search": 0,
+ "is_virtual": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [
+  {
+   "group": "Sharing",
+   "link_doctype": "Reput Share Log",
+   "link_fieldname": "record_name"
+  }
+ ],
+ "modified": "2026-12-19 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Avanti Reput",
+ "name": "Reput Order Register",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Reput API",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Reput Integration Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "updated_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

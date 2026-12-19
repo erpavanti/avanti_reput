@@ -1,0 +1,193 @@
+{
+ "actions": [],
+ "allow_copy": 0,
+ "allow_rename": 0,
+ "autoname": "format:RSY-{YYYY}-{MM}-{#####}",
+ "creation": "2026-12-19 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_run",
+  "sync_type",
+  "status",
+  "started_on",
+  "cb_run",
+  "ended_on",
+  "duration_s",
+  "watermark_from",
+  "watermark_to",
+  "sb_counts",
+  "so_items_scanned",
+  "records_created",
+  "records_updated",
+  "cb_counts",
+  "records_unchanged",
+  "records_frozen",
+  "records_failed",
+  "sb_errors",
+  "error_details"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_run",
+   "fieldtype": "Section Break",
+   "label": "Run"
+  },
+  {
+   "fieldname": "sync_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Sync Type",
+   "options": "Incremental\nFull Rebuild\nOn Request\nBackfill",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Running\nSuccess\nPartial\nFailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "started_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Started On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_run",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ended_on",
+   "fieldtype": "Datetime",
+   "label": "Ended On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duration_s",
+   "fieldtype": "Int",
+   "label": "Duration (s)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "watermark_from",
+   "fieldtype": "Datetime",
+   "label": "Watermark From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "watermark_to",
+   "fieldtype": "Datetime",
+   "label": "Watermark To",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_counts",
+   "fieldtype": "Section Break",
+   "label": "Counts"
+  },
+  {
+   "fieldname": "so_items_scanned",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "SO Items Scanned",
+   "read_only": 1
+  },
+  {
+   "fieldname": "records_created",
+   "fieldtype": "Int",
+   "label": "Records Created",
+   "read_only": 1
+  },
+  {
+   "fieldname": "records_updated",
+   "fieldtype": "Int",
+   "label": "Records Updated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_counts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "records_unchanged",
+   "fieldtype": "Int",
+   "label": "Records Unchanged",
+   "read_only": 1
+  },
+  {
+   "fieldname": "records_frozen",
+   "fieldtype": "Int",
+   "label": "Records Frozen",
+   "read_only": 1
+  },
+  {
+   "fieldname": "records_failed",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Records Failed",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sb_errors",
+   "fieldtype": "Section Break",
+   "label": "Errors"
+  },
+  {
+   "fieldname": "error_details",
+   "fieldtype": "Long Text",
+   "label": "Error Details",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "is_virtual": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-19 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Avanti Reput",
+ "name": "Reput Sync Log",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Reput Integration Manager",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 0
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "started_on",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}
