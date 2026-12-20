@@ -16,6 +16,9 @@ frappe.ui.form.on("Reput Settings", {
 
 		frm.add_custom_button(__("Run Self Check"), () => self_check(frm), __("Tools"));
 		frm.add_custom_button(__("Diagnostics"), () => diagnostics(frm), __("Tools"));
+		if (frappe.user.has_role("System Manager")) {
+			frm.add_custom_button(__("Repair Doctypes"), () => tool(frm, "repair_doctypes"), __("Tools"));
+		}
 		frm.add_custom_button(__("Continue Sync"), () => tool(frm, "continue_sync"), __("Tools"));
 		frm.add_custom_button(__("Requeue Failed"), () => tool(frm, "requeue_failed"), __("Tools"));
 		frm.add_custom_button(__("Sync Queue"), () => frappe.set_route("List", "Reput Sync Queue"), __("View"));

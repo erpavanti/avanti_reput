@@ -6,3 +6,4 @@ avanti_reput.patches.v1_0.fix_roles_and_sync_time
 avanti_reput.patches.v1_1.set_chunking_defaults
 avanti_reput.patches.v1_2.lower_sync_batch_size
 avanti_reput.patches.v1_3.ensure_doctypes
+avanti_reput.patches.v1_5.restore_missing_doctypes

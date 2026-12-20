@@ -126,6 +126,27 @@ def clear_stuck_sync():
 
 
 @frappe.whitelist()
+def repair_doctypes():
+	"""Settings button: put back any doctype of this app the site is missing.
+
+	A migrate re-imports a doctype only when its JSON has changed, so a row
+	that disappears for any other reason stays gone however many times the
+	app is deployed. Reput API Log was missing for days that way, and the
+	only symptom was that no API call was ever logged - the endpoints kept
+	answering 200. This is the one-click way out; it imports only what is
+	absent, so it is safe to press at any time.
+	"""
+	check_manager()
+
+	from avanti_reput.patches.v1_5.restore_missing_doctypes import restore_missing_doctypes
+
+	restored = restore_missing_doctypes()
+	if restored:
+		return _("Restored: {0}.").format(", ".join(restored))
+	return _("Every doctype is present. Nothing to repair.")
+
+
+@frappe.whitelist()
 def queue_status() -> dict:
 	"""How much work is done and how much is still waiting."""
 	check_manager()
