@@ -68,6 +68,7 @@ def status() -> dict:
 			"orders": _register(ORDER_DOCTYPE),
 			"styles": _register(STYLE_DOCTYPE),
 		},
+		"avt_code": _avt_code(),
 		"doctypes_missing": [
 			name for name in DOCTYPES if not frappe.db.exists("DocType", name)
 		],
@@ -89,6 +90,37 @@ def _build() -> dict:
 		"app_version": frappe.get_attr("avanti_reput.__version__"),
 		"api_v1_sha": digest,
 		"frappe_version": frappe.__version__,
+	}
+
+
+def _avt_code() -> dict:
+	"""Whether the registers were built with the AVT source now configured.
+
+	Changing the source changes nothing in ERPNext, so an incremental sync -
+	which only revisits lines whose source documents moved - will not notice.
+	Existing records keep whatever code they were built with until each line
+	happens to change for some other reason. A full rebuild is what applies it,
+	and until it runs the registers and the setting quietly disagree.
+
+	`records_falling_back` counts rows whose avt_code is just the item code.
+	Expect a small number of those even after a rebuild - about one finished
+	good in ten has no old code on file - but if it is nearly all of them, the
+	rebuild has not been run.
+	"""
+	from avanti_reput.utils.avt import get_avt_code_source
+
+	if not frappe.db.exists("DocType", ORDER_DOCTYPE):
+		return {"source": get_avt_code_source(), "registers_built": False}
+
+	total = frappe.db.count(ORDER_DOCTYPE)
+	same = frappe.db.sql(
+		f"SELECT COUNT(*) FROM `tab{ORDER_DOCTYPE}` WHERE avt_code = item_code"
+	)[0][0]
+	return {
+		"source": get_avt_code_source(),
+		"records": total,
+		"records_falling_back": same,
+		"rebuild_looks_needed": bool(total) and same == total,
 	}
 
 

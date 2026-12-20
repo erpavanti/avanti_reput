@@ -169,12 +169,12 @@
    "label": "Only Open Sales Orders"
   },
   {
-   "default": "Item Code",
-   "description": "What RePut's AVT code maps to. Every code path reads it through get_avt_code().",
+   "default": "Old Item Code (Item.custom_old_item_code)",
+   "description": "What RePut's AVT code maps to. Every code path reads it through get_avt_code(). The Old Item code is a style code, so several item codes share one - that is intended. Blank falls back to the item code.",
    "fieldname": "avt_code_source",
    "fieldtype": "Select",
    "label": "AVT Code Source",
-   "options": "Item Code\nCustomer Item Code (SO Item)\nBuyer Item Code (custom_buyer_item_code)"
+   "options": "Old Item Code (Item.custom_old_item_code)\nItem Code\nCustomer Item Code (SO Item)\nBuyer Item Code (custom_buyer_item_code)"
   },
   {
    "fieldname": "cb_scope",

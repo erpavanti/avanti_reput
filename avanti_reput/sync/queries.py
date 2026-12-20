@@ -66,9 +66,13 @@ def get_so_item_context(so_items: list[str]) -> dict[str, dict]:
 			so.customer, so.customer_name, so.company,
 			so.status               AS so_status,
 			so.docstatus            AS so_docstatus,
-			so.per_delivered
+			so.per_delivered,
+			-- The AVT code lives on Item, not on the order line (avt.py).
+			-- LEFT, because a line must still build if its Item is gone.
+			i.custom_old_item_code
 		FROM `tabSales Order Item` soi
 		INNER JOIN `tabSales Order` so ON so.name = soi.parent
+		LEFT JOIN `tabItem` i ON i.name = soi.item_code
 		WHERE soi.name IN %(so_items)s
 		""",
 		{"so_items": so_items},

@@ -37,7 +37,14 @@ DEFAULT_PAGE_SIZE_ORDERS = 200
 DEFAULT_PAGE_SIZE_STYLES = 50
 
 #: Mode B is not paged. More matches than this and RePut must narrow it down.
-MAX_AVT_LOOKUP = 50
+#:
+#: 50 was set when the AVT code was the item code, one record per order line.
+#: It is a style code now (avt.py), so one code covers every colour and size:
+#: WA05 alone is 35 finished-good items on live, each with its own order lines.
+#: A cap that one ordinary style blows through is not a guard, it is an outage.
+#: These records are large - roughly 9 KB each - so the cap still matters;
+#: Mode B is for ad-hoc lookups, and Mode A is the way to read in bulk.
+MAX_AVT_LOOKUP = 200
 
 #: On-request refresh gives up rather than hold the connection (plan.md 5).
 REFRESH_BUDGET_SECONDS = 20
@@ -176,7 +183,8 @@ def _avt_lookup(call, body, settings):
 			400,
 			"INVALID_PARAMS",
 			f"More than {MAX_AVT_LOOKUP} records match avt_code {avt_code}. "
-			"Add sales_order to narrow it down.",
+			"An AVT code is a style, so it covers every colour and size of it. "
+			"Add sales_order to narrow it down, or use Mode A to read in bulk.",
 		)
 
 	stale_names = _refresh_if_stale(names, settings)

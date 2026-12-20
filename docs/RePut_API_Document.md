@@ -27,6 +27,13 @@ what you were sent.
 many times, and your data points are per PO, so a record is identified by
 `avt_code` *and* `sales_order` / `so_item_id`. **Always upsert on `record_id`.**
 
+**`avt_code` is a style code, not a variant code.** One AVT code covers every
+colour and size of that style, so many records share one - `WA05` alone spans
+35 Avanti item codes. `item_code` is always sent beside it if you need the
+variant. Where a style has no AVT code on file - roughly one in ten - we send
+the Avanti item code in its place rather than nothing, so the key is never
+empty.
+
 ---
 
 ## 2. The two endpoints
@@ -118,7 +125,7 @@ Authorization: token xxxxxxxx:yyyyyyyy
       "buyer": { "code": "AOC-013", "name": "Buyer Name" },
       "buyer_po_no": "119408108,119408106,119408102",
       "buyer_po_date": "2026-10-12",
-      "avt_code": "FG-SF-001557",
+      "avt_code": "AVT-7960",
       "item_code": "FG-SF-001557",
       "item_name": "Toy Medium Curly Bunny Blue 11\" Blue",
       "customer_item_code": "9224282",
@@ -149,18 +156,22 @@ Next page: `{ "cursor": "eyJ1Ijoi…", "page_size": 50 }`
 ### Mode B — look up one AVT code (ad-hoc only)
 
 ```json
-{ "avt_code": "FG-SF-001557", "sales_order": "AOC-013-00158" }
+{ "avt_code": "AVT-7960", "sales_order": "AOC-013-00158" }
 ```
 
-`sales_order` and `so_item_id` are optional. Not paged; more than 50 matches
-returns `400`. `404` if nothing matches. Paging fields come back `null`.
+`sales_order` and `so_item_id` are optional. Not paged; more than 200 matches
+returns `400` - narrow it with `sales_order`, or read in bulk with Mode A.
+`404` if nothing matches. Paging fields come back `null`.
+
+Because an AVT code is a style, a bare lookup returns every open order line
+for every colour and size of it. Expect several records, not one.
 
 ### Response
 
 ```json
 {
   "record_id": "RSD-00188",
-  "avt_code": "FG-SF-001557",
+  "avt_code": "AVT-7960",
   "updated_at": "2026-12-19T23:24:15.189161+05:30",
   "change_type": "updated",
   "record_status": "active",
@@ -273,6 +284,7 @@ Our data refreshes **once a day at 02:00 IST**. Polling more often returns nothi
 | **GSM and composition are parsed from the item name** | `item_name` is always sent too, so you can re-parse. `null` where we could not read one — never `0`. |
 | **`image_url` is often `null`** | Images exist on roughly 3,700 items. |
 | **`buyer` stands in for brand** | The brand master is not used. |
+| **`avt_code` comes from Item "Old Item code"** | Avanti's legacy style code. Formats vary by product line - `AVT-7960`, `AV-26-00123`, `WAD-07`, `311422` are all real. Treat it as an opaque key. |
 | **Stuffing is booked under Finishing / Toy Making** | A separate `Filling` operation is rarely used — read those operations together. |
 
 ### Not in v1
