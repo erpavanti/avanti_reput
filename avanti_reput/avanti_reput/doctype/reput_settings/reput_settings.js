@@ -15,6 +15,7 @@ frappe.ui.form.on("Reput Settings", {
 		}
 
 		frm.add_custom_button(__("Run Self Check"), () => self_check(frm), __("Tools"));
+		frm.add_custom_button(__("Diagnostics"), () => diagnostics(frm), __("Tools"));
 		frm.add_custom_button(__("Continue Sync"), () => tool(frm, "continue_sync"), __("Tools"));
 		frm.add_custom_button(__("Requeue Failed"), () => tool(frm, "requeue_failed"), __("Tools"));
 		frm.add_custom_button(__("Sync Queue"), () => frappe.set_route("List", "Reput Sync Queue"), __("View"));
@@ -154,6 +155,31 @@ function tool(frm, method) {
 		callback(r) {
 			if (r.message) frappe.msgprint(r.message);
 			frm.reload_doc();
+		},
+	});
+}
+
+function diagnostics(frm) {
+	// What the endpoints will actually serve, and which build decided it.
+	// An empty page from the APIs looks the same whether there is genuinely
+	// nothing new or the high-water mark is broken; this tells them apart.
+	frappe.call({
+		method: "avanti_reput.api.health.status",
+		freeze: true,
+		freeze_message: __("Checking..."),
+		callback(r) {
+			if (!r.message) return;
+			const h = r.message.high_water_mark || {};
+			const warning = h.looks_sane
+				? ""
+				: `<p style="color: var(--red-600)"><b>${__("The high-water mark is not close to now, so both APIs will return nothing.")}</b></p>`;
+			frappe.msgprint({
+				title: __("RePut Diagnostics"),
+				wide: true,
+				message: warning + `<pre style="white-space: pre-wrap">${frappe.utils.escape_html(
+					JSON.stringify(r.message, null, 2)
+				)}</pre>`,
+			});
 		},
 	});
 }

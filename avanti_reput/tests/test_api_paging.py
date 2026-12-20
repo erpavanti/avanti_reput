@@ -137,6 +137,66 @@ class TestHighWaterMark(unittest.TestCase):
 		self.assertGreater(v1.high_water_mark(NOW, None), NOW - timedelta(minutes=1))
 
 
+class TestUnusableLock(unittest.TestCase):
+	"""A lock value that cannot be a running sync must cap nothing.
+
+	On 20 Dec 2026 staging answered both endpoints 200 with count 0 for every
+	`since` RePut could send - EPOCH included - because the mark had been
+	capped at a moment no row could ever predate. The window (since, H] was
+	empty, so nothing was ever served and nothing looked wrong. These are the
+	shapes that must never do that again.
+	"""
+
+	def _unchanged(self, value):
+		self.assertEqual(
+			v1.high_water_mark(NOW, value),
+			NOW - timedelta(seconds=v1.HWM_LAG_SECONDS),
+			f"{value!r} capped the high-water mark",
+		)
+
+	def test_datetime_min_does_not_cap(self):
+		self._unchanged(datetime.min)
+
+	def test_the_epoch_does_not_cap(self):
+		self._unchanged(EPOCH)
+
+	def test_a_zero_date_string_does_not_cap(self):
+		self._unchanged("0000-00-00 00:00:00")
+
+	def test_year_one_string_does_not_cap(self):
+		self._unchanged("0001-01-01 00:00:00")
+
+	def test_unparseable_text_does_not_cap(self):
+		self._unchanged("not a datetime")
+
+	def test_a_number_does_not_cap(self):
+		self._unchanged(0)
+
+	def test_none_and_empty_do_not_cap(self):
+		for value in (None, "", False):
+			self._unchanged(value)
+
+	def test_a_real_lock_still_caps(self):
+		# The safety rule itself has to survive all of the above.
+		running = NOW - timedelta(minutes=12)
+		self.assertEqual(v1.high_water_mark(NOW, running), running)
+
+	def test_a_real_lock_as_a_string_still_caps(self):
+		running = NOW - timedelta(minutes=12)
+		self.assertEqual(
+			v1.high_water_mark(NOW, running.strftime("%Y-%m-%d %H:%M:%S.%f")), running
+		)
+
+	def test_a_lock_in_the_future_is_kept_and_simply_loses(self):
+		# It caps nothing anyway, so there is no reason to discard it.
+		self.assertIsNotNone(v1.usable_lock(NOW + timedelta(days=1)))
+
+	def test_the_floor_is_the_only_test(self):
+		just_under = v1.LOCK_NOT_BEFORE - timedelta(seconds=1)
+		self.assertIsNone(v1.usable_lock(just_under))
+		self.assertIsNotNone(v1.usable_lock(v1.LOCK_NOT_BEFORE))
+
+
 class TestChangeType(unittest.TestCase):
 	def test_never_shared_is_new(self):
 		row = frappe._dict(record_status="Active", last_shared_updated_at=None)

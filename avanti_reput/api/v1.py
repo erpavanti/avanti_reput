@@ -17,7 +17,7 @@ import base64
 import binascii
 import json
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import frappe
 from frappe.rate_limiter import rate_limit
@@ -237,6 +237,34 @@ def _refresh_if_stale(names, settings) -> set:
 # ---------------------------------------------------------------------------
 # Paging (plan.md section 6.0)
 # ---------------------------------------------------------------------------
+#: No lock can predate the app. A "lock" older than this is not a sync that
+#: is running - it is a NULL that something turned into a datetime on the way
+#: out of the database, or a stray value. The difference matters: a lock caps
+#: the high-water mark, and a mark capped at an impossible moment makes the
+#: window (since, H] empty for every `since` RePut can send. Both endpoints
+#: then answer 200 with count 0, for ever, and look perfectly healthy doing
+#: it. That is exactly what staging served on 20 Dec 2026.
+LOCK_NOT_BEFORE = datetime(2024, 1, 1)
+
+
+def usable_lock(value, not_before=LOCK_NOT_BEFORE):
+	"""`value` as a running sync's start time, or None if it cannot be one.
+
+	Only the lower bound is checked. A lock in the future caps nothing - the
+	mark is already behind it - so there is no reason to second-guess it, and
+	every reason not to throw away a real lock.
+	"""
+	if not value:
+		return None
+	try:
+		lock = get_datetime(value)
+	except (ValueError, TypeError, OverflowError):
+		return None
+	if not isinstance(lock, datetime) or lock < not_before:
+		return None
+	return lock
+
+
 def high_water_mark(now, sync_running_since=None):
 	"""H = now - 5s, and never past a running sync's start.
 
@@ -244,16 +272,26 @@ def high_water_mark(now, sync_running_since=None):
 	lost, and it should be testable without a site.
 	"""
 	hwm = get_datetime(now) - timedelta(seconds=HWM_LAG_SECONDS)
-	if sync_running_since:
-		hwm = min(hwm, get_datetime(sync_running_since))
+	lock = usable_lock(sync_running_since)
+	if lock:
+		hwm = min(hwm, lock)
 	return hwm
 
 
+def stored_sync_lock():
+	"""`sync_running_since` exactly as it sits in the database.
+
+	Deliberately not frappe.db.get_single_value(): that casts what it reads
+	through cast_fieldtype(), and for a Datetime that is get_datetime(value),
+	which answers *now* when the value is NULL. A lock that reads as "now"
+	whenever no sync is running is not a lock at all, and every mark it caps
+	is capped wrongly. get_singles_dict() hands back the raw column.
+	"""
+	return frappe.db.get_singles_dict("Reput Settings").get("sync_running_since")
+
+
 def _high_water_mark():
-	return high_water_mark(
-		now_datetime(),
-		frappe.db.get_single_value("Reput Settings", "sync_running_since"),
-	)
+	return high_water_mark(now_datetime(), stored_sync_lock())
 
 
 def _page(doctype, since_raw, cursor_raw, limit, call):
