@@ -179,7 +179,7 @@ def _store_body(log_name: str, request_id: str, body: str):
 	"""The exact response, gzipped, as a private File on the log row."""
 	try:
 		month = now_datetime().strftime("%Y-%m")
-		frappe.get_doc(
+		attachment = frappe.get_doc(
 			{
 				"doctype": "File",
 				"file_name": f"reput_api_log_{month}_{request_id}.json.gz",
@@ -190,6 +190,19 @@ def _store_body(log_name: str, request_id: str, body: str):
 				"attached_to_field": "response_file",
 			}
 		).insert(ignore_permissions=True)
+
+		# attached_to_field does not fill the field on insert. Frappe only
+		# writes it back when a file's privacy changes later on, so a file
+		# created private - which this always is - leaves response_file empty
+		# and the row looks as though the body was never kept. It was: the
+		# attachment is there. Point the field at it.
+		frappe.db.set_value(
+			"Reput API Log",
+			log_name,
+			"response_file",
+			attachment.file_url,
+			update_modified=False,
+		)
 	except Exception:
 		frappe.log_error(title="avanti_reput: could not store response body")
 

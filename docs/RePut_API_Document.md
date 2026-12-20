@@ -1,6 +1,6 @@
 # Avanti → RePut Data API
 
-**v1.0** · Avanti Overseas Pvt Ltd · prepared by Auriga IT
+**v1.0** · 20 December 2026 · Avanti Overseas Pvt Ltd · prepared by Auriga IT
 
 Two read-only endpoints. You call them on your own schedule; we never push.
 Each one answers a single question: **what has changed since the timestamp I
@@ -19,8 +19,9 @@ gave you last time?**
 
 Avanti will send you the key and secret over a secure channel.
 
-Every response carries a `request_id`. Quote it to us and we can show you the
-exact bytes we sent.
+Every response carries a `request_id`. We keep every call and the exact bytes
+of its response for two years, so quote one to us and we can show you precisely
+what you were sent.
 
 **The unit of data is AVT code + Sales Order line.** The same style is ordered
 many times, and your data points are per PO, so a record is identified by
@@ -49,6 +50,10 @@ change in order quantity moves both. **Keep one saved timestamp per endpoint.**
 
 > Use the `next_since` we give you, never your own clock. Ours deliberately
 > trails real time so that nothing in flight is missed.
+
+**`count: 0` is a normal answer.** With `has_more: false` it means nothing has
+changed since your `since` - not that something is wrong. Save `next_since` and
+come back at your next scheduled run. On a quiet day every call looks like this.
 
 Paging is keyset-based on `(updated_at, name)`, so rows sharing a timestamp are
 never skipped or repeated. Calls are idempotent — repeating one changes nothing.
