@@ -122,8 +122,8 @@ class ApiCall:
 			{
 				"doctype": "Reput API Log",
 				"request_id": self.request_id,
-				"called_at": self.called_at,
-				"responded_at": now_datetime(),
+				"called_at": _as_datetime(self.called_at),
+				"responded_at": _as_datetime(now_datetime()),
 				"duration_ms": duration,
 				"endpoint": self.endpoint,
 				"api_mode": self.api_mode,
@@ -143,8 +143,8 @@ class ApiCall:
 				"error_code": self.error_code,
 				"error_message": self.error_message,
 				"records_returned": len(self.records),
-				"high_water_mark": self.paging.get("high_water_mark"),
-				"next_since": self.paging.get("next_since"),
+				"high_water_mark": _as_datetime(self.paging.get("high_water_mark")),
+				"next_since": _as_datetime(self.paging.get("next_since")),
 				"next_cursor": self.paging.get("next_cursor"),
 				"has_more": 1 if self.paging.get("has_more") else 0,
 				"returned_record_ids": json.dumps(
@@ -263,7 +263,20 @@ def _request_params() -> dict:
 
 
 def _as_datetime(value):
-	"""A `since` we can store. A malformed one must not stop the log row."""
+	"""A value a Datetime column will accept, or None.
+
+	Every Datetime field of Reput API Log goes through here, and that is not
+	belt and braces. The envelope carries offset-aware ISO 8601, because that
+	is what RePut is sent - and MariaDB rejects "+05:30" outright: *Incorrect
+	datetime value ... for column high_water_mark*. The insert fails, the whole
+	log row goes with it, and so do the share rows and the share state, while
+	the caller still gets its 200 and its records. Only the calls that page
+	carry a mark, so avt_code lookups and errors logged perfectly and the hole
+	looked like no traffic rather than a broken write.
+
+	A malformed value must not stop the log row either, so anything we cannot
+	read becomes None.
+	"""
 	if not value:
 		return None
 	try:
@@ -325,8 +338,8 @@ def log_rejected_call(response=None, request=None):
 			{
 				"doctype": "Reput API Log",
 				"request_id": str(uuid.uuid4()),
-				"called_at": now_datetime(),
-				"responded_at": now_datetime(),
+				"called_at": _as_datetime(now_datetime()),
+				"responded_at": _as_datetime(now_datetime()),
 				"endpoint": endpoint.rsplit(".", 1)[-1],
 				"http_method": request.method,
 				"api_user": frappe.session.user if frappe.session else None,

@@ -211,5 +211,37 @@ class TestChangeType(unittest.TestCase):
 		self.assertEqual(v1._change_type(row), "cancelled")
 
 
+class TestLogDatetimeConversion(SiteTimezoneFixed):
+	"""What goes into a Datetime column of the API log."""
+
+	def setUp(self):
+		super().setUp()
+		from avanti_reput.api import logging as apilog
+
+		self.as_datetime = apilog._as_datetime
+
+	def test_an_offset_aware_iso_string_becomes_a_naive_site_datetime(self):
+		# Exactly what the envelope carries, and exactly what MariaDB refuses.
+		self.assertEqual(
+			self.as_datetime("2026-12-20T10:06:49.642187+05:30"),
+			datetime(2026, 12, 20, 10, 6, 49, 642187),
+		)
+
+	def test_utc_is_converted_not_just_stripped(self):
+		self.assertEqual(
+			self.as_datetime("2026-12-20T00:00:00Z"), datetime(2026, 12, 20, 5, 30)
+		)
+
+	def test_a_datetime_passes_through(self):
+		self.assertEqual(self.as_datetime(NOW), NOW)
+
+	def test_nothing_stays_nothing(self):
+		for value in (None, ""):
+			self.assertIsNone(self.as_datetime(value))
+
+	def test_a_malformed_value_does_not_cost_us_the_row(self):
+		self.assertIsNone(self.as_datetime("not a datetime"))
+
+
 if __name__ == "__main__":
 	unittest.main()

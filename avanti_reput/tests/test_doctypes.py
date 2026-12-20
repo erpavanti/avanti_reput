@@ -86,5 +86,64 @@ class TestDoctypeJson(unittest.TestCase):
 				self.assertEqual(folder.name, scrubbed)
 
 
+class TestApiLogDatetimeColumns(unittest.TestCase):
+	"""Every Datetime column of Reput API Log must be written as a datetime.
+
+	The envelope carries offset-aware ISO 8601, which is what RePut gets and
+	what a Datetime column refuses: MariaDB answers *Incorrect datetime value
+	'...+05:30'*, the insert dies, and the log row, the share rows and the
+	share state all go with it - while the caller still gets 200 and its
+	records. Only paged calls carry a mark, so lookups and errors logged
+	perfectly and the gap read as quiet traffic, not a broken write.
+	"""
+
+	def _log_field_dicts(self):
+		"""Every dict literal in logging.py that builds a Reput API Log row."""
+		tree = ast.parse(
+			(pathlib.Path(__file__).parent.parent / "api" / "logging.py").read_text()
+		)
+		found = []
+		for node in ast.walk(tree):
+			if not isinstance(node, ast.Dict):
+				continue
+			for key, value in zip(node.keys, node.values):
+				if (
+					isinstance(key, ast.Constant)
+					and key.value == "doctype"
+					and isinstance(value, ast.Constant)
+					and value.value == "Reput API Log"
+				):
+					found.append(node)
+		return found
+
+	def test_there_are_writers_to_check(self):
+		# A test that silently checks nothing is worse than no test.
+		self.assertTrue(self._log_field_dicts(), "no Reput API Log writer found")
+
+	def test_every_datetime_field_goes_through_as_datetime(self):
+		datetime_fields = {
+			field["fieldname"]
+			for field in json.loads(
+				(DOCTYPE_DIR / "reput_api_log" / "reput_api_log.json").read_text()
+			)["fields"]
+			if field["fieldtype"] == "Datetime"
+		}
+		self.assertTrue(datetime_fields)
+
+		for node in self._log_field_dicts():
+			for key, value in zip(node.keys, node.values):
+				if not isinstance(key, ast.Constant) or key.value not in datetime_fields:
+					continue
+				wrapped = (
+					isinstance(value, ast.Call)
+					and getattr(value.func, "id", None) == "_as_datetime"
+				)
+				self.assertTrue(
+					wrapped,
+					f"{key.value} is written as {ast.unparse(value)}, "
+					"not through _as_datetime()",
+				)
+
+
 if __name__ == "__main__":
 	unittest.main()
