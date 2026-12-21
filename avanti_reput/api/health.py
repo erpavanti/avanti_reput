@@ -17,7 +17,7 @@ import hashlib
 import inspect
 
 import frappe
-from frappe.utils import now_datetime
+from frappe.utils import cint, now_datetime
 
 from avanti_reput.avanti_reput.doctype.reput_settings.reput_settings import check_manager
 from avanti_reput.utils.dt import to_iso
@@ -73,6 +73,7 @@ def status() -> dict:
 			name for name in DOCTYPES if not frappe.db.exists("DocType", name)
 		],
 		"queue": _queue(),
+		"draining": _draining(),
 	}
 
 
@@ -121,6 +122,24 @@ def _avt_code() -> dict:
 		"records": total,
 		"records_falling_back": same,
 		"rebuild_looks_needed": bool(total) and same == total,
+	}
+
+
+def _draining() -> dict:
+	"""Whether the queue is allowed to keep draining right now, and why not."""
+	from avanti_reput.sync import scheduler
+
+	settings = frappe.get_cached_doc("Reput Settings")
+	window_from, window_to = scheduler.drain_window(settings)
+	allowed = scheduler.may_drain_now(settings)
+	return {
+		"window_from": str(window_from) if window_from else None,
+		"window_to": str(window_to) if window_to else None,
+		"allowed_now": allowed,
+		"auto_continue": bool(cint(settings.auto_continue)),
+		# Pending work and no draining is a normal state inside a window, and
+		# a stuck backfill outside one. The two look identical otherwise.
+		"note": None if allowed else "outside the drain window; work stays queued",
 	}
 
 

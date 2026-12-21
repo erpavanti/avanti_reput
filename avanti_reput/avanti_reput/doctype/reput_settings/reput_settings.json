@@ -23,6 +23,8 @@
   "chunk_size",
   "max_run_minutes",
   "auto_continue",
+  "backfill_window_from",
+  "backfill_window_to",
   "sb_scope",
   "backfill_from_date",
   "only_open_orders",
@@ -148,6 +150,17 @@
    "fieldname": "auto_continue",
    "fieldtype": "Check",
    "label": "Auto Continue"
+  },
+  {
+   "description": "Leave both blank and the queue drains whenever there is work. Set them and automatic draining only continues inside the window - a long backfill then runs at night and stops by itself in the morning. Sync Now and Full Rebuild always run one chunk, whatever the clock says: a person asked.",
+   "fieldname": "backfill_window_from",
+   "fieldtype": "Time",
+   "label": "Keep Draining Only After"
+  },
+  {
+   "fieldname": "backfill_window_to",
+   "fieldtype": "Time",
+   "label": "And Stop Draining At"
   },
   {
    "fieldname": "sb_scope",

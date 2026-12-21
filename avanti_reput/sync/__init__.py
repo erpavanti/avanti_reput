@@ -266,11 +266,19 @@ def run_sync(
 	# shortens a backfill without making any single job longer - the tick
 	# alone left the queue idle for a third of every cycle. Never after a
 	# failure, or a run that cannot make progress would spin.
+	#
+	# The drain window stops the chain, not the work: whatever is left stays
+	# queued and the first tick inside the window carries on from there. That
+	# is what makes a fourteen-hour backfill something you can confine to the
+	# night instead of something that runs through a working day.
+	from avanti_reput.sync.scheduler import may_drain_now
+
 	if (
 		pending
 		and status != "Failed"
 		and not sales_order
 		and cint(frappe.db.get_single_value("Reput Settings", "auto_continue"))
+		and may_drain_now(frappe.get_cached_doc("Reput Settings"))
 	):
 		enqueue_continue()
 

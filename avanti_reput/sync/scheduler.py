@@ -63,10 +63,14 @@ def tick():
 	from avanti_reput.sync import queue
 
 	if queue.pending_count():
-		if cint(settings.auto_continue):
+		if cint(settings.auto_continue) and may_drain_now(settings):
 			from avanti_reput.sync import enqueue_continue
 
 			enqueue_continue()
+		# Outside the window there is nothing to do but wait. The work stays
+		# queued, and the next tick inside the window picks it up where it
+		# stopped - no state is lost by pausing, which is the point of
+		# keeping the queue on disk rather than in a running job.
 		return
 
 	today = getdate()
@@ -93,6 +97,60 @@ def tick():
 # ---------------------------------------------------------------------------
 # Dead-lock recovery
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# When automatic draining is allowed to carry on
+# ---------------------------------------------------------------------------
+def in_drain_window(now, window_from=None, window_to=None) -> bool:
+	"""Whether the queue may keep draining by itself at `now`.
+
+	Blank either end and the answer is always yes - that is the default, and
+	nothing about a small daily cycle needs a window.
+
+	It exists for the backfill. On live that is roughly 18,000 order lines at
+	about 2.7 seconds each, so some fourteen hours of continuous querying
+	against the same tables the floor is using, on the `long` queue, holding a
+	worker for ten minutes at a stretch. Other long jobs are not starved - the
+	queue is FIFO and each chunk is a separate job, so anything waiting goes
+	first - but they do wait, and the database does not get a quiet moment for
+	fourteen hours. A window moves all of that to the night.
+
+	Pure, and it handles a window that crosses midnight, which the useful ones
+	all do.
+	"""
+	if not window_from or not window_to:
+		return True
+
+	start = _as_time(window_from)
+	end = _as_time(window_to)
+	if start is None or end is None or start == end:
+		return True
+
+	moment = get_datetime(now).time()
+	if start < end:
+		return start <= moment < end
+	# 22:00 to 06:00: inside means after the start or before the end.
+	return moment >= start or moment < end
+
+
+def _as_time(value):
+	try:
+		return get_time(value)
+	except Exception:
+		return None
+
+
+def drain_window(settings) -> tuple:
+	return (
+		getattr(settings, "backfill_window_from", None),
+		getattr(settings, "backfill_window_to", None),
+	)
+
+
+def may_drain_now(settings) -> bool:
+	window_from, window_to = drain_window(settings)
+	return in_drain_window(now_datetime(), window_from, window_to)
+
+
 def lock_silence_minutes(sync_running_since, sync_heartbeat_at, now) -> float | None:
 	"""Minutes since the running sync last showed any sign of life.
 

@@ -65,3 +65,58 @@ class TestIsStale(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class TestDrainWindow(unittest.TestCase):
+	"""plan.md has nothing to say here; the live server does.
+
+	A backfill is some fourteen hours of continuous querying on live. The
+	window is how that is confined to the night, so the rule that decides
+	"inside or outside" is worth pinning down - especially across midnight,
+	which every useful window does.
+	"""
+
+	def _at(self, hhmm):
+		hour, minute = (int(x) for x in hhmm.split(":"))
+		return datetime(2026, 12, 21, hour, minute)
+
+	def test_no_window_means_always(self):
+		for value in ((None, None), ("", ""), ("22:00:00", None), (None, "06:00:00")):
+			self.assertTrue(
+				scheduler.in_drain_window(self._at("13:00"), *value), value
+			)
+
+	def test_a_daytime_window(self):
+		inside = scheduler.in_drain_window(self._at("13:00"), "09:00:00", "17:00:00")
+		outside = scheduler.in_drain_window(self._at("20:00"), "09:00:00", "17:00:00")
+		self.assertTrue(inside)
+		self.assertFalse(outside)
+
+	def test_a_window_across_midnight(self):
+		night = ("22:00:00", "06:00:00")
+		for hhmm in ("22:00", "23:30", "00:10", "05:59"):
+			self.assertTrue(scheduler.in_drain_window(self._at(hhmm), *night), hhmm)
+		for hhmm in ("06:00", "09:00", "13:00", "21:59"):
+			self.assertFalse(scheduler.in_drain_window(self._at(hhmm), *night), hhmm)
+
+	def test_the_start_is_inside_and_the_end_is_not(self):
+		# Half-open, so a window that ends where another starts cannot both
+		# include the same minute.
+		self.assertTrue(
+			scheduler.in_drain_window(self._at("09:00"), "09:00:00", "17:00:00")
+		)
+		self.assertFalse(
+			scheduler.in_drain_window(self._at("17:00"), "09:00:00", "17:00:00")
+		)
+
+	def test_an_empty_window_is_not_a_ban(self):
+		# from == to would otherwise mean "never", which is a trap: it reads
+		# like "no window" and would silently stop every backfill.
+		self.assertTrue(
+			scheduler.in_drain_window(self._at("13:00"), "02:00:00", "02:00:00")
+		)
+
+	def test_rubbish_does_not_stop_the_sync(self):
+		self.assertTrue(
+			scheduler.in_drain_window(self._at("13:00"), "not a time", "06:00:00")
+		)
