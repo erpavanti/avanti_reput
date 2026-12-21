@@ -32,6 +32,16 @@ QUEUE = "long"
 TIMEOUT = 2 * 60 * 60
 INCREMENTAL_JOB_ID = "avanti_reput::sync"
 
+#: A chunk that chains into the next one cannot use the same job id. Frappe's
+#: deduplicate refuses to queue a job whose id is QUEUED or STARTED, and the
+#: job doing the chaining is itself STARTED under that id - so every
+#: enqueue_continue() from inside a run was silently dropped and the backfill
+#: fell back to the 15-minute tick, idling a third of every cycle. Which is
+#: exactly what the chain was added to stop. Correctness never rested on the
+#: job id anyway: `sync_running_since` is the lock, and run_sync() now checks
+#: it, so two ids cannot mean two runs.
+CONTINUE_JOB_ID = "avanti_reput::sync::continue"
+
 #: Above this share of failures the run is Partial and alert_emails are told.
 PARTIAL_THRESHOLD = 0.05
 
@@ -61,7 +71,15 @@ def enqueue_full_rebuild():
 
 def enqueue_continue():
 	"""Drain more of the queue without planning new work."""
-	return enqueue_incremental_sync(sync_type="Incremental", continue_only=True)
+	return frappe.enqueue(
+		"avanti_reput.sync.run_sync",
+		queue=QUEUE,
+		timeout=TIMEOUT,
+		job_id=CONTINUE_JOB_ID,
+		deduplicate=True,
+		sync_type="Incremental",
+		continue_only=True,
+	)
 
 
 def enqueue_sales_order(sales_order: str):
@@ -87,6 +105,17 @@ def backfill(from_date=None):
 	return enqueue_incremental_sync(sync_type="Backfill", from_date=from_date)
 
 
+def _already_running() -> bool:
+	"""True when a live sync holds the lock. A dead one does not count."""
+	from avanti_reput.sync.scheduler import is_stale
+
+	stored = frappe.db.get_singles_dict("Reput Settings")
+	lock = stored.get("sync_running_since")
+	if not lock:
+		return False
+	return not is_stale(lock, stored.get("sync_heartbeat_at"), now_datetime())
+
+
 # ---------------------------------------------------------------------------
 # The run
 # ---------------------------------------------------------------------------
@@ -98,6 +127,13 @@ def run_sync(
 ):
 	settings = frappe.get_single("Reput Settings")
 	if not cint(settings.enabled):
+		return
+
+	if _already_running():
+		# Two job ids now reach this function, so the lock has to mean
+		# something. Read raw: frappe.db.get_single_value() casts a NULL
+		# Datetime through get_datetime(None), which answers *now*, and a
+		# lock that is always set is a sync that never runs.
 		return
 
 	started = now_datetime()

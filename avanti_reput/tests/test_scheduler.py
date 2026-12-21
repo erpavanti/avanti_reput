@@ -120,3 +120,40 @@ class TestDrainWindow(unittest.TestCase):
 		self.assertTrue(
 			scheduler.in_drain_window(self._at("13:00"), "not a time", "06:00:00")
 		)
+
+
+class TestContinuationJobId(unittest.TestCase):
+	"""The chain must not be deduplicated against the job doing the chaining.
+
+	enqueue_continue() is called from inside a running run_sync(). Frappe's
+	deduplicate refuses any job whose id is QUEUED or STARTED, and that job is
+	STARTED under the incremental id - so sharing the id meant every chain was
+	dropped without a word, and a backfill crawled along on the 15-minute tick
+	with a third of every cycle idle. On staging on 21 Dec 2026 the slices ran
+	11:15, 11:30, 11:45 - tick times, not chain times.
+	"""
+
+	def test_the_continuation_has_its_own_id(self):
+		from avanti_reput import sync
+
+		self.assertNotEqual(sync.CONTINUE_JOB_ID, sync.INCREMENTAL_JOB_ID)
+
+	def test_both_ids_are_namespaced_to_this_app(self):
+		from avanti_reput import sync
+
+		for job_id in (sync.CONTINUE_JOB_ID, sync.INCREMENTAL_JOB_ID):
+			self.assertTrue(job_id.startswith("avanti_reput::"), job_id)
+
+	def test_a_fresh_lock_still_blocks_a_second_run(self):
+		# Splitting the ids removes the accidental guard, so the real one has
+		# to hold: a live lock means a run is in progress.
+		now = datetime(2026, 12, 21, 11, 20)
+		self.assertFalse(
+			scheduler.is_stale(datetime(2026, 12, 21, 11, 15), now, now)
+		)
+
+	def test_a_dead_lock_does_not_block_forever(self):
+		now = datetime(2026, 12, 21, 11, 50)
+		self.assertTrue(
+			scheduler.is_stale(datetime(2026, 12, 21, 11, 15), None, now)
+		)
