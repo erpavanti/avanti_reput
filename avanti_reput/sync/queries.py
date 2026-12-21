@@ -16,6 +16,8 @@ on 19-Dec-2026:
    the order quantity, so only the Work Orders that produce the line's own
    finished good count towards wo_qty / produced_qty (DP-033/034/073). The
    stage Work Orders still drive the manufacturing dates and the process list.
+   This departs from plan.md 4.3 and Avanti confirmed it on 21-Dec-2026;
+   see docs/Decisions.md.
 
 2. `custom_hns_so_item_ref` is well filled - 96.9% of Work Orders, 98.4% of
    Job Cards - but only 71.8% of Stock Entry Detail rows, and an amended Sales

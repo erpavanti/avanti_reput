@@ -8,7 +8,9 @@ the Sales Order button all agree on what is in and what is out:
 * dated on or after `Reput Settings.backfill_from_date` - the cut-off;
 * with `only_open_orders` on, not yet fully delivered. A line already in the
   register stays in scope even once it is delivered, so its last delivery and
-  the freeze still land;
+  the freeze still land; what is left out is lines that were already complete
+  when the cut-off was set, and those are never picked up at all. Avanti
+  confirmed that trade-off on 21-Dec-2026; see docs/Decisions.md;
 * never `Frozen`.
 """
 

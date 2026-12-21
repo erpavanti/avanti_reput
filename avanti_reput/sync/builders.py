@@ -130,6 +130,9 @@ def build_style_payload(so_item: str, ctx: dict | None = None) -> dict | None:
 			"end_date": _date(_max(work_orders, "actual_end_date")),  # DP-025
 		},
 		"delivery": {
+			# From the order line, which ERPNext maintains, not from summing
+			# the dispatch rows below. Avanti confirmed 21-Dec-2026: it is the
+			# figure their own reports use. docs/Decisions.md.
 			"delivered_qty": flt(ctx.get("delivered_qty")),  # DP-146/147
 			"last_delivery_date": _date(dispatch[-1]["date"]) if dispatch else None,
 		},
