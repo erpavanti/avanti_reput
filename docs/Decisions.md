@@ -55,8 +55,9 @@ Implemented in `avanti_reput/sync/queries.py`.
 DP-146/147 come from `Sales Order Item.delivered_qty`, which ERPNext maintains,
 rather than from summing the dispatch rows we send alongside.
 
-The two agreed on every line checked on live - `FG-HG-001596` dispatched
-360 + 360 = 720, matching its `delivered_qty`. The order line is the figure
+The two agreed on the line checked on live - `FG-HG-001596` dispatched
+360 + 360 = 720, matching its `delivered_qty`. That is one line, not a survey.
+The order line is the figure
 Avanti's own reports use, so RePut and Avanti answer the same question the same
 way. If they ever diverge, the dispatch rows are in the payload and the
 difference is visible rather than hidden.
