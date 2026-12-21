@@ -86,6 +86,26 @@ Implemented in `avanti_reput/sync/detect.py`.
 
 ---
 
+## `avt_code` is sent exactly as it is stored
+
+**Decided 21 Dec 2026: no normalising.** Not case, not spacing.
+
+The rebuild showed the codes are not written to one pattern - `Avt-7911` and
+`AVT-8438` differ in case, `PB0774OXR 2` has a space, `AVR-28022024-1` is a
+date. Avanti's call is that what is on the Item is the code, and this app does
+not improve it.
+
+So the key RePut receives is byte-for-byte the key in the ERP, which is what
+makes "quote us the record and we will show you where it came from" true. The
+risk it leaves is real and worth naming: if `Avt-7911` and `AVT-7911` both
+exist on different items and RePut matches case-sensitively, one style's data
+splits in two, and nothing anywhere reports an error. The API document already
+tells RePut to treat the code as an opaque key. If that ever bites, the fix
+belongs in the Item master, not in this app - cleaning it here would hide a
+data-entry problem from the only people who can fix it.
+
+---
+
 ## Still open
 
 - **13-2 · Granularity sign-off** - whether AVT code + Sales Order line is the
